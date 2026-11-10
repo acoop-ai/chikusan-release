@@ -1,10 +1,10 @@
 (() => {
   'use strict';
-  // テンチャク【畜産】（畜産発注）の画面（版 livestock-order-api-0.2.8）。業務データ・アカウント表・鍵は置かない。だれか・何ができるかは、毎回 GAS が決める。
+  // テンチャク【畜産】（畜産発注）の画面（版 livestock-order-api-0.2.11）。業務データ・アカウント表・鍵は置かない。だれか・何ができるかは、毎回 GAS が決める。
   // 0.2.6（速さ・PO 2026-10-31）: 送っている間に入れた欄はためて、終わったら1回で送る・保存の返事の残数をそのまま当てる（読み直さない）・
   //   BY の商品の操作は返事の表で描く（読み直さない）・札があるときは bootstrap を呼ばない（ログインの画面を出すときだけ）・待ち時間の記録（版の行を長押し）
   // 信頼境界: GAS から届く文字（商品名・店名など）は、人が打った文字。画面に出すときは textContent か esc() を通す。
-  const APP_VERSION = 'livestock-order-api-0.2.8';
+  const APP_VERSION = 'livestock-order-api-0.2.11';
   const CONFIG = window.APP_CONFIG || {};
   const GAS_URL = String(CONFIG.gasUrl || '');
   const GAS_URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(GAS_URL);
@@ -17,7 +17,7 @@
   const SN = window.SearchNorm || null;
   const PS = window.ProductSheet || null; // 登録用紙を読む・確かめる部品（product-sheet.js）
   const OB = window.OrderBook || null;    // Excel を作る部品・確定と未確定の決まり（order-book.js）
-  const state = { clientId: '', serverVersion: '', session: null, data: null, view: 'week', search: '', terms: null, matches: null, keys: new Map(), tokenClient: null, tokenJob: null, gisLoading: null, loggingIn: false, leaving: false, searchTimer: 0, pending: new Map(), capPending: new Map(), weekKey: '' };
+  const state = { clientId: '', serverVersion: '', serverBuild: '', session: null, data: null, view: 'week', search: '', terms: null, matches: null, keys: new Map(), tokenClient: null, tokenJob: null, gisLoading: null, loggingIn: false, leaving: false, searchTimer: 0, pending: new Map(), capPending: new Map(), weekKey: '' };
   // pending: 保存していない入力（日付・商品・店 → 数）。週のタブを切り替えても消えないよう、画面でなくここに持つ。weekKey: 開いている週（週の最初の日）
 
   const $ = (selector) => document.querySelector(selector);
@@ -50,7 +50,7 @@
     try { const raw = await response.text(); size = raw.length; result = JSON.parse(raw); } catch { throw gaveUp ? noReply() : appError('サーバーの返事を読めませんでした。少し待ってから、もう一度お試しください。', 'NETWORK'); }
     finally { if (timer) window.clearTimeout(timer); } // 返事を読み終えるまでが 30 秒
     perfNote('api:' + action, t0, result && result.ok === false ? String(result.code || 'ERROR') : '', { server: result && result.ms, kb: Math.round(size / 102.4) / 10 }); // サーバーの中の時間（ms）と返事の大きさも、同じ行に（メモリだけ）
-    if (result && result.version) noteServerVersion(result.version);
+    if (result && result.version) noteServerVersion(result.version, result.build || (result.data && result.data.build));
     if (!result || result.ok !== true) {
       const error = appError(result?.message || '処理を完了できませんでした。', result?.code || 'ERROR');
       if (result && result.cell && typeof result.cell === 'object') error.cell = result.cell; // 断った欄（GAS が、送った欄の中から返す）
@@ -60,12 +60,25 @@
     return result.data;
   }
 
-  function noteServerVersion(version) {
+  // 版の表示（0.2.11・PO 2026-11-10「版を確認する場所が UI 上に見当たりません」）: 「画面 ／ 窓口（GAS）」の2つの版を、PC は左サイドの下・スマホはページの最後に、いつも出す。
+  //   窓口の版（build）は、どの返事にも入っている。食い違うとき（画面と GAS の版の文字が違うとき）だけ赤字。長押し（5回押し）で待ち時間の記録は、2つとも同じ。
+  const shortVersion = (v) => String(v || '').replace(/^livestock-order-api-/, '');
+  function noteServerVersion(version, build) {
     state.serverVersion = String(version || '');
-    const node = $('#app-version'); if (!node) return;
-    const mismatch = state.serverVersion && state.serverVersion !== APP_VERSION;
-    text(node, mismatch ? `画面 ${APP_VERSION} ／ GAS ${state.serverVersion}（版が食い違っています）` : `版 ${APP_VERSION}`);
-    node.classList.toggle('is-mismatch', Boolean(mismatch));
+    if (build) state.serverBuild = String(build);
+    const mismatch = Boolean(state.serverVersion && state.serverVersion !== APP_VERSION);
+    const screen = `画面 ${shortVersion(APP_VERSION)}`;
+    const gasShort = state.serverBuild ? shortVersion(state.serverBuild) : (state.serverVersion ? '不明' : '確認中'); // 古い GAS は build を返さない
+    const gas = `窓口 ${gasShort}`;
+    const hint = `画面 ${APP_VERSION} ／ 窓口 ${state.serverBuild || (state.serverVersion ? '不明（古い版）' : '確認中')}。長押し（または5回続けて押す）で、待ち時間の記録`;
+    const foot = $('#app-version');
+    if (foot) { text(foot, mismatch ? `${screen} ／ ${gas}（版が食い違っています）` : `${screen} ／ ${gas}`); foot.classList.toggle('is-mismatch', mismatch); foot.title = hint; }
+    const side = $('#side-version');
+    if (side) {
+      text($('#side-version-screen'), screen); text($('#side-version-gas'), gas);
+      const warn = $('#side-version-warn'); if (warn) warn.hidden = !mismatch;
+      side.classList.toggle('is-mismatch', mismatch); side.title = hint;
+    }
   }
 
   // ------------------------------------------------------------ アプリの札（端末に7日）
@@ -1662,8 +1675,7 @@
   }
   window.__livestockPerfTable = () => perfSummary(); // 試験の画面と、公開の後の計測で読む（中身は操作の名前とミリ秒だけ）
   window.__livestockPerfText = () => perfText(); // 「文字で写す」と同じ文（試験の画面で読む・クリップボードは使わない）
-  (() => {
-    const node = $('#app-version'); if (!node) return;
+  document.querySelectorAll('.app-version').forEach((node) => { // 版の表示は2か所（PC＝左サイドの下・スマホ＝ページの最後）。どちらも同じ動き
     node.tabIndex = 0; node.setAttribute('role', 'button'); node.title = '長押し（または5回続けて押す）で、待ち時間の記録';
     let timer = 0, clicks = 0, clickTimer = 0;
     const stop = () => { window.clearTimeout(timer); timer = 0; };
@@ -1672,7 +1684,7 @@
     node.addEventListener('contextmenu', (e) => e.preventDefault()); // スマホの長押しのメニューを出さない
     node.addEventListener('click', () => { clicks++; window.clearTimeout(clickTimer); clickTimer = window.setTimeout(() => { clicks = 0; }, 1500); if (clicks >= 5) { clicks = 0; showPerfPanel(); } });
     node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPerfPanel(); } });
-  })();
+  });
 
   async function start() {
     noteServerVersion('');

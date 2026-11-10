@@ -507,3 +507,10 @@ tr.is-aggregate>td.col-sum,tr.is-aggregate>td.col-cap,tr.is-aggregate>td.col-res
 
 /* 0.2.7 週ごとの表の商品名の下の1行の頭に「月」（その月の数・PO 2026-11-01）。右の端の「合計」（その行の日の合計）と見分ける */
 .stock-strip-month{font-weight:800}
+
+/* 版の表示（0.2.11・PO 2026-11-10「版を確認する場所が UI 上に見当たりません」）: 「画面 ／ 窓口（GAS）」の2つの版を、PC は左サイドの下（固定・いつも見える）、スマホはページの最後に。食い違うときだけ赤字（.is-mismatch） */
+.side-version{display:grid;gap:1px;margin:0 -4px 10px;padding:6px 8px;border-radius:8px;background:#f1f5f2;color:#46564d;font-size:12px;line-height:1.4;font-weight:600}
+.side-version-warn{color:#9c3932;font-weight:700}
+.side-version.is-mismatch{padding:6px 8px;background:#fff0ee}
+.page-footer .app-version{display:none;color:#46564d;font-size:12px;font-weight:600}
+@media(max-width:680px){.page-footer .app-version{display:inline;padding:4px 6px}.page-footer .app-version.is-mismatch{padding:4px 8px}}

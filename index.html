@@ -9,15 +9,15 @@
   <title>テンチャク【畜産】</title>
   <meta name="application-name" content="テンチャク畜産">
   <meta name="apple-mobile-web-app-title" content="テンチャク畜産">
-  <script src="oauth-return.js?v=livestock-order-api-0.2.8"></script>
-  <link rel="stylesheet" href="styles.css?v=livestock-order-api-0.2.8">
-  <script src="config.js?v=livestock-order-api-0.2.8" defer></script>
-  <script src="login.js?v=livestock-order-api-0.2.8" defer></script>
-  <script src="search-norm.js?v=livestock-order-api-0.2.8" defer></script>
-  <script src="search-words.js?v=livestock-order-api-0.2.8" defer></script>
-  <script src="product-sheet.js?v=livestock-order-api-0.2.8" defer></script>
-  <script src="order-book.js?v=livestock-order-api-0.2.8" defer></script>
-  <script src="app.js?v=livestock-order-api-0.2.8" defer></script>
+  <script src="oauth-return.js?v=livestock-order-api-0.2.11"></script>
+  <link rel="stylesheet" href="styles.css?v=livestock-order-api-0.2.11">
+  <script src="config.js?v=livestock-order-api-0.2.11" defer></script>
+  <script src="login.js?v=livestock-order-api-0.2.11" defer></script>
+  <script src="search-norm.js?v=livestock-order-api-0.2.11" defer></script>
+  <script src="search-words.js?v=livestock-order-api-0.2.11" defer></script>
+  <script src="product-sheet.js?v=livestock-order-api-0.2.11" defer></script>
+  <script src="order-book.js?v=livestock-order-api-0.2.11" defer></script>
+  <script src="app.js?v=livestock-order-api-0.2.11" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -40,7 +40,10 @@
       <nav>
         <a class="nav-link is-current" href="#main"><span class="nav-icon" aria-hidden="true">▦</span>発注一覧</a>
       </nav>
-      <div class="sidebar-footer">社内専用システム</div>
+      <div class="sidebar-footer">
+        <div id="side-version" class="app-version side-version" data-version="livestock-order-api-0.2.11"><span id="side-version-screen">画面 0.2.11</span><span id="side-version-gas">窓口 確認中</span><span id="side-version-warn" class="side-version-warn" hidden>版が食い違っています</span></div>
+        <div>社内専用システム</div>
+      </div>
     </aside>
 
     <main id="main" class="main-content">
@@ -91,7 +94,7 @@
         <div id="print-all" class="print-only" aria-hidden="true"></div>
       </section>
 
-      <footer class="page-footer"><span>テンチャク【畜産】</span><span id="app-version" class="app-version">版 livestock-order-api-0.2.8</span></footer>
+      <footer class="page-footer"><span>テンチャク【畜産】</span><span id="app-version" class="app-version" data-version="livestock-order-api-0.2.11">画面 0.2.11 ／ 窓口 確認中</span></footer>
     </main>
   </div>
   <div id="progress" class="progress-overlay" role="status" aria-live="polite" hidden><div><i aria-hidden="true"></i><span>読み込んでいます…</span></div></div>
