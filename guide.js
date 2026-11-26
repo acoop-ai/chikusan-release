@@ -1,7 +1,10 @@
 'use strict';
-// 利用ガイド（版 livestock-order-api-0.2.11）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
+// 利用ガイド（画面の版 livestock-order-api-0.2.12）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
 //   形（全システム共通の型）: 上に役割のタブ（畜産BY・店舗・倉庫）・全体の流れの図1枚・左に目次（本文と連動）・右に本文。
 //   図は GAS が返す「箱と番号の丸」の構造のデータを、ここで DOM に描く。文字は全部 textContent（GAS の文字を HTML として入れない）。
+//   0.2.12（画面の側だけ＝窓口 getGuide_ は変えない・貼り直さない）: 待つ間は本文の場所の真ん中にハチ（共通の部品 mitsubachi.js の写し）・30 秒／つながらないは困り顔と「もう一度読み込む」・
+//   どのタブも、いちばん下に節「待つ間のハチの絵」（中身は公開の部品の説明だけ）・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
+const GUIDE_VER = '0.2.12'; // 画面の版（ver.js と比べる・app.js の SCREEN_VERSION と同じ）
 
 const GUIDE_SESSION_KEY = 'livestock-order-session-v2';
 const GUIDE_GAS_URL = String((window.APP_CONFIG && window.APP_CONFIG.gasUrl) || '');
@@ -84,6 +87,37 @@ function sectionNode(item) {
   return sec;
 }
 
+// 節「待つ間のハチの絵」（0.2.12・画面の側＝窓口を貼り直さない）: 出る3つの場面（止まった絵に番号の丸）・選ぶ所（もふ／むぎわら）・見本の入口（発注画面のハチの見本が開く）
+function beeSection() {
+  const M = window.Mitsubachi;
+  const sec = el('section', 'guide-section-card gbee'); sec.id = 'g-bee';
+  sec.append(el('h3', 'guide-h', '待つ間のハチの絵'));
+  const body = el('div', 'guide-body');
+  const cards = el('ol', 'gbee-scenes');
+  [['F', '', '長い待ち', '開く・ログインのあと・月を替えるときに 0.3 秒より長くかかったとき。8 の字に飛びます。8 秒を超えると「時間がかかっています」'],
+    ['F', 'sad', 'つながらない・30 秒', '通信が切れた・30 秒たっても返事が無いとき。「もう一度」で続きから（ログインし直さなくてよい・入れた数は消えません）'],
+    ['3F', '', '空', 'その月の注文書がまだ無い・探して0件のとき。点線の箱の中に「読み込み直す」「探す字を消す」']].forEach((x, i) => {
+    const li = el('li', 'gbee-scene'); li.append(el('span', 'gbee-n', String(i + 1)));
+    const b = M.bee({ view: x[0], mood: x[1], size: 's56' }); b.setAttribute('aria-hidden', 'true');
+    li.append(b, el('strong', '', x[2]), el('span', 'gbee-t', x[3]));
+    cards.append(li);
+  });
+  body.append(cards);
+  const pick = el('div', 'gbee-pick');
+  pick.append(el('p', 'gbee-pick-title', 'ハチの絵を選ぶ（押すと、すぐ替わります）'));
+  M.picker(pick, { label: 'ハチの絵を選ぶ' });
+  const demo = el('a', 'gbee-demo', '▶ ハチの見本を見る'); demo.href = 'index.html?beedemo=1';
+  pick.append(demo, el('span', 'gbee-demo-t', '発注画面が開いて、16 の場面を1つずつ見られます（見るだけ）'));
+  body.append(pick);
+  const ul = el('ul', 'gbee-notes');
+  ['選んだ絵は、このパソコンに覚えます。店のパソコンはみんなで使うので、選ぶと、そのパソコンを使う全員の絵が替わります（テンチャク・番号表など、同じ所の画面は全部同じ絵）。',
+    '0.3 秒より早く終わるときは、何も出ません。数を入れたときの自動保存・ログインの期限・使えないアカウントなど、人がすることのお知らせには、ハチは出しません（字だけ）。',
+    '発注画面の右上のアカウント（▾）からも、選ぶ・見本を見るができます。'].forEach((t) => ul.append(el('li', '', t)));
+  body.append(ul);
+  sec.append(body);
+  return sec;
+}
+
 function troubleNode(tab) {
   const sec = el('section', 'guide-section-card is-trouble'); sec.id = safeId(tab.id + '-trouble');
   sec.append(el('h3', 'guide-h', '困ったとき'));
@@ -116,6 +150,7 @@ function openTab(id) {
   const items = (tab.sections || []).map((s) => ({ id: safeId(s.id), title: s.title })).concat((tab.trouble || []).length ? [{ id: safeId(tab.id + '-trouble'), title: '困ったとき' }] : []);
   (tab.sections || []).forEach((s) => content.append(sectionNode(s)));
   if ((tab.trouble || []).length) content.append(troubleNode(tab));
+  if (window.Mitsubachi) { content.append(beeSection()); items.push({ id: 'g-bee', title: '待つ間のハチの絵' }); } // 0.2.12: どのタブも、いちばん下（どなたでも）
   toc.append(el('p', 'guide-toc-title', tab.label + 'の目次'));
   items.forEach((it) => {
     const a = el('a', 'guide-toc-link', it.title); a.href = '#' + it.id; a.dataset.target = it.id;
@@ -156,6 +191,7 @@ function openFromHash() {
   const tabs = guide.data.tabs;
   if (!id) { openTab(guide.tab || guide.data.role); return; }
   if (tabs.some((t) => t.id === id)) { openTab(id); return; }
+  if (id === 'g-bee') { openTab(guide.tab || guide.data.role); if (document.getElementById('g-bee')) window.setTimeout(() => jumpTo('g-bee'), 30); return; } // 0.2.12: ハチの見本から戻った（どのタブにもある節）
   let target = id;
   const alias = guide.data.aliases && guide.data.aliases[id];
   if (alias) target = safeId(alias[guide.data.role] || alias.store || '');
@@ -191,35 +227,86 @@ function readSessionToken() {
   try { const o = JSON.parse(localStorage.getItem(GUIDE_SESSION_KEY) || 'null'); return o && typeof o.t === 'string' && Date.now() < Number(o.e) ? o.t : ''; } catch { return ''; }
 }
 
+// ------------------------------------------------------------ 読み込み（0.2.12・待つ間はハチ）: 本文の場所の真ん中に、8 の字に飛ぶハチと「利用ガイドを読み込んでいます…」（0.3 秒たってから）。
+//   8 秒で「時間がかかっています」・30 秒で待つのをやめて、困り顔のハチと理由と「もう一度読み込む」（通信の失敗・窓口の混雑も同じ）。
+//   札が無い・断られた（ログインし直す＝人がすること）は、前と同じ字（ハチなし）。部品が読めない端末は前と同じ回る印と字
+const GUIDE_WAIT_TEXT = '利用ガイドを読み込んでいます…';
+const GUIDE_NET = { timeout: '30 秒たっても返事がありません。通信を確かめて、もう一度お試しください。', offline: '通信できませんでした。電波の良い所で、もう一度お試しください。', busy: '窓口が混み合っています。少し待ってから、もう一度お試しください。' };
+function guidePlace() { const status = document.getElementById('guide-status'); status.hidden = false; status.classList.remove('is-loading'); status.classList.add('is-wait'); status.replaceChildren(); const p = el('div', 'wait-place'); status.append(p); return p; }
+function guideRetry(text) {
+  const status = document.getElementById('guide-status'); const MB = window.Mitsubachi;
+  if (!MB) {
+    status.classList.remove('is-loading', 'is-wait'); status.textContent = text;
+    const again = el('button', 'button button-secondary notice-retry', 'もう一度読み込む'); again.type = 'button'; again.addEventListener('click', () => loadGuide()); status.append(again); return;
+  }
+  MB.error(guidePlace(), { title: '利用ガイドを開けませんでした', text, retryLabel: 'もう一度読み込む', onRetry: () => loadGuide(), closeLabel: '発注画面へ戻る', onClose: () => { location.href = 'index.html'; }, size: 's64' });
+  const b = status.querySelector('button'); if (b) b.focus();
+}
 async function loadGuide() {
   const status = document.getElementById('guide-status');
   const session = readSessionToken();
   if (!session) return;
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(GUIDE_GAS_URL)) { status.textContent = '利用ガイドの接続の準備中です。'; return; }
-  // 待ちの印（フリーズに見せない）: 印と文字・8 秒で「時間がかかっています」・30 秒で止めて「もう一度」
-  const say = (t) => { const s = document.createElement('span'); s.className = 'spinner'; s.setAttribute('aria-hidden', 'true'); status.replaceChildren(s, document.createTextNode(t)); };
-  status.hidden = false; status.classList.add('is-loading'); say('利用ガイドを読み込んでいます…');
-  const slow = window.setTimeout(() => say('時間がかかっています（通信を確かめています）…'), 8000);
+  const MB = window.Mitsubachi; let wait = null, slow = 0;
+  if (MB) wait = MB.wait(guidePlace(), { text: GUIDE_WAIT_TEXT });
+  else { // 前と同じ: 印と文字・8 秒で「時間がかかっています」
+    const say = (t) => { const s = document.createElement('span'); s.className = 'spinner'; s.setAttribute('aria-hidden', 'true'); status.replaceChildren(s, document.createTextNode(t)); };
+    status.hidden = false; status.classList.add('is-loading'); say(GUIDE_WAIT_TEXT);
+    slow = window.setTimeout(() => say('時間がかかっています（通信を確かめています）…'), 8000);
+  }
+  const endWait = () => { if (wait) { wait.end(); wait = null; } window.clearTimeout(slow); };
   const controller = typeof AbortController === 'function' ? new AbortController() : null; let gaveUp = false;
   const giveUp = controller ? window.setTimeout(() => { gaveUp = true; controller.abort(); }, 30000) : 0;
+  let kind = '';
   try {
-    const response = await fetch(GUIDE_GAS_URL, {
-      method: 'POST', mode: 'cors', redirect: 'follow', cache: 'no-store',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'getGuide', session: session, data: {} }),
-      signal: controller ? controller.signal : undefined
-    });
-    const result = await response.json();
-    if (!response.ok || !result || result.ok !== true) throw new Error('guide unavailable');
-    status.classList.remove('is-loading');
+    let response;
+    try {
+      response = await fetch(GUIDE_GAS_URL, {
+        method: 'POST', mode: 'cors', redirect: 'follow', cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getGuide', session: session, data: {} }),
+        signal: controller ? controller.signal : undefined
+      });
+    } catch { kind = gaveUp ? 'timeout' : 'offline'; throw new Error(kind); }
+    if (!response.ok) { kind = response.status >= 500 || response.status === 429 ? 'busy' : 'offline'; throw new Error(kind); }
+    let result;
+    try { result = await response.json(); } catch { kind = gaveUp ? 'timeout' : 'busy'; throw new Error(kind); }
+    if (result && result.ok !== true && result.code === 'BUSY') { kind = 'busy'; throw new Error(kind); }
+    if (!result || result.ok !== true) throw new Error('guide unavailable');
+    endWait(); status.classList.remove('is-loading', 'is-wait');
     renderGuide(result.data || {});
   } catch {
-    status.classList.remove('is-loading');
-    status.textContent = gaveUp ? '30 秒たっても返事がありません。通信を確かめてください。' : 'ガイドを読み込めませんでした。発注画面でログインし直してから、もう一度開いてください。';
+    endWait();
+    if (kind) { guideRetry(GUIDE_NET[kind]); return; } // やり直せば直る（通信・30 秒・混雑）: 困り顔のハチと「もう一度読み込む」
+    status.classList.remove('is-loading', 'is-wait');
+    status.textContent = 'ガイドを読み込めませんでした。発注画面でログインし直してから、もう一度開いてください。'; // 人がすること（ハチなし・前と同じ）
     const again = document.createElement('button'); again.type = 'button'; again.className = 'button button-secondary notice-retry'; again.textContent = 'もう一度';
     again.addEventListener('click', () => loadGuide()); status.append(again);
   } finally { window.clearTimeout(slow); if (giveUp) window.clearTimeout(giveUp); }
 }
+
+// ------------------------------------------------------------ ← ひとつ前に戻る・↑ TOP（0.2.12・上の帯の左＝送っても見える）。ひとつ前＝同じ所の画面から来たときはその画面へ（履歴で戻る）・ほかは発注画面へ
+function wireNav() {
+  const back = document.getElementById('nav-back');
+  if (back) back.addEventListener('click', (e) => { let same = false; try { same = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin && history.length > 1; } catch { same = false; } if (same) { e.preventDefault(); history.back(); } });
+  const top = document.getElementById('nav-top');
+  if (top) top.addEventListener('click', () => { const box = scroller(); if (box) box.scrollTop = 0; const toc = document.getElementById('guide-toc'); if (toc) toc.scrollTop = 0; window.scrollTo(0, 0); });
+}
+
+// ------------------------------------------------------------ 新しい版の自動の読み直し（0.2.12・発注画面と同じ ver.js と比べる）。開いた直後でまだ何も押していない → 1回だけ読み直す／途中 → 知らせだけ
+const GUIDE_VER_KEY = 'chikusan_ver_reloaded_guide';
+const guideVer = { touched: false, at: Date.now() };
+['pointerdown', 'keydown', 'wheel'].forEach((ev) => window.addEventListener(ev, () => { guideVer.touched = true; }, { capture: true, passive: true }));
+window.__chikusanVer = (v) => {
+  v = String(v || ''); if (!/^[0-9]+(\.[0-9]+){1,3}$/.test(v)) return; // 版の字の形だけ受ける
+  if (v === GUIDE_VER) { try { sessionStorage.removeItem(GUIDE_VER_KEY); } catch {} return; }
+  let tried = ''; try { tried = sessionStorage.getItem(GUIDE_VER_KEY) || ''; } catch { tried = v; }
+  if (!guideVer.touched && Date.now() - guideVer.at < 20000 && tried !== v) { try { sessionStorage.setItem(GUIDE_VER_KEY, v); } catch {} location.reload(); return; }
+  const note = document.getElementById('ver-note'), t = document.getElementById('ver-note-text'); if (!note || !t) return;
+  t.textContent = `新しい版があります（いま ${GUIDE_VER} → 新 ${v}）。読み直すと新しい利用ガイドになります。`; note.hidden = false;
+};
+function guideVerCheck() { const s = document.createElement('script'); s.src = 'ver.js?t=' + Date.now(); s.async = true; s.onload = s.onerror = () => s.remove(); document.head.append(s); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') guideVerCheck(); });
 
 window.addEventListener('DOMContentLoaded', () => {
   const box = scroller();
@@ -227,6 +314,9 @@ window.addEventListener('DOMContentLoaded', () => {
     box.addEventListener('scroll', () => { window.cancelAnimationFrame(guide.spyTimer); guide.spyTimer = window.requestAnimationFrame(spy); }, { passive: true });
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((ev) => box.addEventListener(ev, () => { guide.pinned = ''; }, { passive: true }));
   }
+  wireNav();
+  const reload = document.getElementById('ver-note-reload'); if (reload) reload.addEventListener('click', () => location.reload());
+  guideVerCheck();
   loadGuide();
 });
 window.addEventListener('hashchange', openFromHash);

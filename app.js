@@ -1,10 +1,14 @@
 (() => {
   'use strict';
-  // テンチャク【畜産】（畜産発注）の画面（版 livestock-order-api-0.2.11）。業務データ・アカウント表・鍵は置かない。だれか・何ができるかは、毎回 GAS が決める。
+  // テンチャク【畜産】（畜産発注）の画面（画面の版は SCREEN_VERSION・窓口と比べる版は APP_VERSION）。業務データ・アカウント表・鍵は置かない。だれか・何ができるかは、毎回 GAS が決める。
   // 0.2.6（速さ・PO 2026-10-31）: 送っている間に入れた欄はためて、終わったら1回で送る・保存の返事の残数をそのまま当てる（読み直さない）・
   //   BY の商品の操作は返事の表で描く（読み直さない）・札があるときは bootstrap を呼ばない（ログインの画面を出すときだけ）・待ち時間の記録（版の行を長押し）
   // 信頼境界: GAS から届く文字（商品名・店名など）は、人が打った文字。画面に出すときは textContent か esc() を通す。
-  const APP_VERSION = 'livestock-order-api-0.2.11';
+  // 0.2.12（画面だけ・2026-11-26 PO「ハチの動きOK　他へ広げて下さい」）: 待つ間・つながらない・空のミツバチ（共通の部品 mitsubachi.js 0.3.1 の写し）・
+  //   右上のアカウント（▾）に選ぶ所と見本（bee-demo.js）・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
+  //   信頼境界（足した所）: ハチの絵は部品の中の決まった形だけ（外の値を絵に入れない）・カードの字は textContent・探した字（打った字）も字のまま・ver.js の版の字は形を確かめてから使う
+  const APP_VERSION = 'livestock-order-api-0.2.11';    // 窓口（GAS）と比べる版＝GAS の APP_VERSION と同じ字（違うと版の行に赤字）。画面だけの公開では上げない
+  const SCREEN_VERSION = 'livestock-order-api-0.2.12'; // 画面の版（版の表示・読み込む部品の ?v=・ver.js と比べる）。画面を公開するたびに上げる
   const CONFIG = window.APP_CONFIG || {};
   const GAS_URL = String(CONFIG.gasUrl || '');
   const GAS_URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(GAS_URL);
@@ -13,6 +17,9 @@
   const DRAFT_KEY = 'livestock-order-draft-v1';
   const SESSION_MSG = 'ログインの期限が切れました。もう一度ログインしてください。';
   const GIVEUP_MS = 30000; // 返事を待つのは 30 秒まで（それより長いと、固まったと思われる）
+  // やり直せば直る失敗の字（api と、ハチの見本 bee-demo.js が同じ字を使う）
+  const NET_MSG = Object.freeze({ timeout: '30 秒たっても返事がありません。通信を確かめて、もう一度お試しください（入れた数は消えません）。', offline: '通信できませんでした。電波の良い所で、もう一度お試しください。' });
+  const retryable = (error) => Boolean(error && (error.code === 'NETWORK' || error.code === 'BUSY')); // やり直せば直る（通信・30 秒・混雑）。権限・入力・札の期限は人が直す＝ハチを出さない
   const L = window.LivestockLogin;
   const SN = window.SearchNorm || null;
   const PS = window.ProductSheet || null; // 登録用紙を読む・確かめる部品（product-sheet.js）
@@ -42,7 +49,7 @@
     const timer = controller ? window.setTimeout(() => { gaveUp = true; controller.abort(); }, GIVEUP_MS) : 0; // 30 秒で止める（いつまでも待たせない）
     const t0 = performance.now();
     let response;
-    const noReply = () => appError(gaveUp ? '30 秒たっても返事がありません。通信を確かめて、もう一度お試しください（入れた数は消えません）。' : '通信できませんでした。電波の良い所で、もう一度お試しください。', 'NETWORK');
+    const noReply = () => appError(gaveUp ? NET_MSG.timeout : NET_MSG.offline, 'NETWORK');
     try { response = await fetch(GAS_URL, { method: 'POST', mode: 'cors', redirect: 'follow', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: controller?.signal }); }
     catch { if (timer) window.clearTimeout(timer); perfNote('api:' + action, t0, 'error'); throw noReply(); }
     if (!response.ok) { if (timer) window.clearTimeout(timer); throw appError(`通信に失敗しました（${response.status}）。時間をおいて、もう一度お試しください。`, 'NETWORK'); }
@@ -67,10 +74,10 @@
     state.serverVersion = String(version || '');
     if (build) state.serverBuild = String(build);
     const mismatch = Boolean(state.serverVersion && state.serverVersion !== APP_VERSION);
-    const screen = `画面 ${shortVersion(APP_VERSION)}`;
+    const screen = `画面 ${shortVersion(SCREEN_VERSION)}`; // 0.2.12: 画面の版（窓口と比べる版 APP_VERSION とは別に持つ＝画面だけの公開でも、新しい画面か分かる）
     const gasShort = state.serverBuild ? shortVersion(state.serverBuild) : (state.serverVersion ? '不明' : '確認中'); // 古い GAS は build を返さない
     const gas = `窓口 ${gasShort}`;
-    const hint = `画面 ${APP_VERSION} ／ 窓口 ${state.serverBuild || (state.serverVersion ? '不明（古い版）' : '確認中')}。長押し（または5回続けて押す）で、待ち時間の記録`;
+    const hint = `画面 ${SCREEN_VERSION} ／ 窓口 ${state.serverBuild || (state.serverVersion ? '不明（古い版）' : '確認中')}。長押し（または5回続けて押す）で、待ち時間の記録`;
     const foot = $('#app-version');
     if (foot) { text(foot, mismatch ? `${screen} ／ ${gas}（版が食い違っています）` : `${screen} ／ ${gas}`); foot.classList.toggle('is-mismatch', mismatch); foot.title = hint; }
     const side = $('#side-version');
@@ -89,9 +96,12 @@
   function clearSession() { state.session = null; try { store('local')?.removeItem(SESSION_KEY); } catch {} }
 
   // ------------------------------------------------------------ お知らせ
-  function showNotice(message, kind = 'info', title, retry) {
+  // 0.2.12: やり直せば直る失敗（通信・30 秒・混雑）のお知らせには、困り顔のハチ（小さく・動かさない）を字の前に添える（bee: true のときだけ。人が直す失敗には出さない）
+  const mb = () => window.Mitsubachi || null; // ミツバチの部品（defer で読む・読めない端末では null＝前と同じ字だけ）
+  function sadBee(cls, style) { const MB = mb(); if (!MB) return null; const b = MB.bee({ view: 'F', mood: 'sad', size: 's32', style }); b.classList.add(cls); b.setAttribute('aria-hidden', 'true'); return b; }
+  function showNotice(message, kind = 'info', title, retry, bee) {
     const box = $('#notice');
-    box.querySelector('.notice-retry')?.remove();
+    box.querySelector('.notice-retry')?.remove(); box.querySelector('.notice-bee')?.remove(); box.classList.remove('has-bee');
     if (!message) { box.hidden = true; return; }
     box.hidden = false;
     box.className = `notice ${kind === 'error' ? 'notice-error' : 'notice-info'}`;
@@ -99,12 +109,14 @@
     const copy = box.querySelector('div'); copy.replaceChildren();
     const strong = document.createElement('strong'); strong.textContent = title || (kind === 'error' ? '確かめてください' : 'お知らせ');
     const p = document.createElement('p'); p.textContent = message; copy.append(strong, p);
+    const face = bee && retry ? sadBee('notice-bee') : null; if (face) { box.prepend(face); box.classList.add('has-bee'); } // ハチは「!」の代わり（字が先・ハチは添えるだけ）
     if (retry) { const b = makeButton('もう一度', () => { b.remove(); retry(); }, 'button button-secondary notice-retry'); box.append(b); }
   }
-  function toast(message, error = false, retry) {
-    const node = $('#toast'); text(node, message); node.classList.toggle('is-error', error); node.hidden = false;
+  function toast(message, error = false, retry, opts = {}) {
+    const node = $('#toast'); text(node, message); node.classList.toggle('is-error', error); node.classList.remove('has-bee'); node.hidden = false;
+    const face = opts.bee ? sadBee('toast-bee', opts.style) : null; if (face) { node.prepend(face); node.classList.add('has-bee'); }
     if (retry) { const b = makeButton('もう一度', () => { node.hidden = true; retry(); }, 'button button-secondary toast-retry'); node.append(b); }
-    window.clearTimeout(toast.timer); toast.timer = window.setTimeout(() => { node.hidden = true; }, retry ? 12000 : 5200);
+    window.clearTimeout(toast.timer); toast.timer = opts.keep ? 0 : window.setTimeout(() => { node.hidden = true; }, retry ? 12000 : 5200); // keep＝ハチの見本だけ（消さない）
   }
   // ------------------------------------------------------------ 待ちの印（PO 2026-10-28「フリーズ誤認防止」）
   //   押した所のすぐそばに、動く印（スピナー）と文字。8 秒で「時間がかかっています」、30 秒で通信を止めて理由と「もう一度」（api の GIVEUP_MS）。
@@ -123,13 +135,78 @@
     done.stage = (t) => { show(t); window.clearTimeout(slow); slow = window.setTimeout(() => show(SLOW_TEXT), SLOW_MS); };
     return done;
   }
-  let progressSlow = 0;
-  function showProgress(message) {
-    const node = $('#progress'); if (!node) return;
-    text(node.querySelector('span'), message); node.hidden = false;
-    window.clearTimeout(progressSlow); progressSlow = window.setTimeout(() => text(node.querySelector('span'), SLOW_TEXT), SLOW_MS);
+  // ------------------------------------------------------------ 長い待ちの幕（0.2.12・ハチ＝共通の部品 mitsubachi.js の写し）
+  //   決まり（提案書 V1・PO 2026-11-24〜26）: 字（何をしているか）が先、ハチは横に添える／0.3 秒までの待ちには何も作らない／8 秒で「時間がかかっています」／
+  //   30 秒は api が打ち切り、やり直せば直る失敗は同じ幕に困り顔と「もう一度」（showRetry）。出さない所: 押した釦の中・欄ごとの自動保存・表の中の仮の行・人が直す失敗・印刷。
+  //   押した直後は透明の幕（下を押せない＝二度押ししない）・0.3 秒を超えたら薄く敷いてカード。部品が読めない端末は、前と同じ回る印と字（0.3 秒たってから）。
+  //   opts.style（B／C）は、ハチの見本（bee-demo.js）だけが使う＝この1枚だけ絵の案を決める（この PC の選びは変えない）
+  const BEE_HINT_MS = 300;
+  const wait = { h: null, plain: null, timers: [] };
+  function clearProgressCard() {
+    if (wait.h) { wait.h.end(); wait.h = null; }
+    wait.plain = null; wait.timers.forEach((x) => window.clearTimeout(x)); wait.timers = [];
+    const card = $('#progress-card'); if (card) card.replaceChildren();
   }
-  function hideProgress() { window.clearTimeout(progressSlow); const node = $('#progress'); if (node) node.hidden = true; }
+  /** 待ちの幕を出す。幕が出たまま続けて呼ぶと、字だけ替えて 8 秒を数え直す */
+  function showProgress(message, opts = {}) {
+    const node = $('#progress'), card = $('#progress-card'); if (!node || !card) return;
+    message = message || '読み込んでいます…';
+    if (node.classList.contains('is-error')) { clearProgressCard(); node.classList.remove('is-error', 'is-shown', 'is-plain'); }
+    node.hidden = false;
+    if (wait.h) { wait.h.stage(message); return; }
+    if (wait.plain) { text(wait.plain, message); return; }
+    const MB = mb();
+    if (MB) { wait.h = MB.wait(card, { text: message, delay: BEE_HINT_MS, slowMs: SLOW_MS, slowText: SLOW_TEXT, style: opts.style, onShown: () => node.classList.add('is-shown') }); return; }
+    const box = document.createElement('div'); box.className = 'progress-plain'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
+    const ring = document.createElement('i'); ring.setAttribute('aria-hidden', 'true'); wait.plain = document.createElement('span'); wait.plain.textContent = message;
+    box.append(ring, wait.plain); card.append(box); node.classList.add('is-plain');
+    wait.timers.push(window.setTimeout(() => node.classList.add('is-shown'), BEE_HINT_MS));
+    wait.timers.push(window.setTimeout(() => { if (wait.plain) text(wait.plain, SLOW_TEXT); }, SLOW_MS));
+  }
+  function hideProgress() { clearProgressCard(); const node = $('#progress'); if (node) { node.hidden = true; node.classList.remove('is-shown', 'is-error', 'is-plain'); } }
+  /**
+   * やり直せば直る失敗（通信・30 秒・混雑）を、待ちの幕の同じ所に出す: ハチの困り顔・何ができなかったか・理由・「もう一度」「閉じる」（Esc＝閉じる）。
+   *   o: { title, text, retryLabel, retry, closeLabel, close, style }。押すと幕を消してから retry／close（押した釦はすぐ薄く＝二度押しで2回送らない）
+   */
+  function showRetry(o) {
+    const node = $('#progress'), card = $('#progress-card'); if (!node || !card) return;
+    clearProgressCard();
+    node.hidden = false; node.classList.remove('is-plain'); node.classList.add('is-shown', 'is-error');
+    const run = (fn) => () => { hideProgress(); if (fn) fn(); };
+    const MB = mb();
+    if (MB) MB.error(card, { title: o.title, text: o.text, retryLabel: o.retryLabel || 'もう一度', onRetry: run(o.retry), closeLabel: o.closeLabel || '閉じる', onClose: run(o.close), size: 's64', style: o.style });
+    else {
+      const box = document.createElement('div'); box.className = 'progress-plain-err'; box.setAttribute('role', 'alert');
+      const t = document.createElement('strong'); t.textContent = o.title; const p = document.createElement('p'); p.textContent = o.text;
+      const acts = document.createElement('div'); acts.className = 'progress-plain-acts';
+      const a = document.createElement('button'); a.type = 'button'; a.className = 'button button-primary'; a.textContent = o.retryLabel || 'もう一度';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'button button-secondary'; b.textContent = o.closeLabel || '閉じる';
+      const once = (fn) => () => { if (a.disabled) return; a.disabled = b.disabled = true; fn(); };
+      a.addEventListener('click', once(run(o.retry))); b.addEventListener('click', once(run(o.close)));
+      acts.append(a, b); box.append(t, p, acts); card.append(box);
+    }
+    const first = card.querySelector('button'); if (first) first.focus();
+  }
+  document.addEventListener('keydown', (e) => { // Esc＝「閉じる」（やり直せば直る失敗のカードが出ているときだけ）
+    if (e.key !== 'Escape') return; const node = $('#progress'); if (!node || node.hidden || !node.classList.contains('is-error')) return;
+    const bs = $('#progress-card').querySelectorAll('button'); const last = bs[bs.length - 1]; if (bs.length > 1 && last && !last.disabled) last.click();
+  });
+  /**
+   * 画面ぜんたいが待つ読み込み（開く・月の切り替え・読み込み直す）を幕で包む（0.2.12）。
+   *   o: { text（幕の字）, skeleton（表の仮の行の字・省けば出さない）, title（読めなかったときの題）, run（読む関数＝Promise）, closeLabel, close, perf: [記録の名前, t0] }
+   *   やり直せば直る失敗＝同じ幕にハチと「もう一度」（同じ読み込みを、ログインし直さずに・読むだけなので何回でも同じ）／それ以外＝幕を消す（お知らせ・ログインの画面は run の中が出す）
+   */
+  async function loadOnOverlay(o) {
+    showProgress(o.text); if (o.skeleton) renderSkeleton(o.skeleton);
+    try { await o.run(); if (o.perf) perfNote(o.perf[0], o.perf[1]); hideProgress(); return true; }
+    catch (error) {
+      if (!retryable(error)) { hideProgress(); return false; }
+      showRetry({ title: o.title || '注文を読み込めませんでした', text: error.message, retry: () => loadOnOverlay({ ...o, skeleton: '', perf: o.perf ? [o.perf[0], performance.now()] : null }), closeLabel: o.closeLabel, close: o.close });
+      return false;
+    }
+  }
+  /** いま開いている月を、幕で読み直す（空のカードの「読み込み直す」・読めなかったときの「読み込む」） */
+  function reloadMonth(label) { return loadOnOverlay({ text: label || '注文を読み込んでいます…', title: '注文を読み込めませんでした', run: () => refreshWorkspace(state.data?.month?.month || undefined, { overlay: true }) }); }
   /** 表を読む間の仮の行（形だけ）。空白のままにしない */
   function renderSkeleton(message) {
     const host = $('#order-content'); if (!host) return;
@@ -268,19 +345,24 @@
       const data = await api('startSession', { accessToken, withWorkspace: true, month }, false); // 札と、その後の読み込みを1回の通信で
       saveSession({ t: data.session, e: Number(data.expiresAt) || Date.now() + 7 * 86400000 });
       if (data.workspace) applyWorkspace(data.workspace, { reapply: keep, restoreDraft: true });
-      else await refreshWorkspace(month || undefined, { reapply: keep, restoreDraft: true });
+      else await refreshWorkspace(month || undefined, { reapply: keep, restoreDraft: true, overlay: true });
       perfNote('login', t0);
+      hideProgress();
     } catch (error) {
-      clearSession(); showLoginPanel(error.message, error.code === 'SESSION' ? 'info' : 'error');
+      if (retryable(error)) {
+        // 0.2.12: 通信・30 秒・混雑なら、同じ幕にハチと「もう一度」。Google の画面へ移り直さずに、同じ Google の札でもう一度（札はこの呼び出しの中だけ・閉じたら捨てる）
+        showRetry({ title: 'ログインを続けられませんでした', text: error.message, retry: () => finishLogin(accessToken), close: () => { clearSession(); showLoginPanel(error.message, 'error'); } });
+      } else { hideProgress(); clearSession(); showLoginPanel(error.message, error.code === 'SESSION' ? 'info' : 'error'); }
     } finally {
-      state.loggingIn = false; hideProgress(); setLoginButton(Boolean(state.clientId), state.clientId ? 'Googleでログイン' : 'ログインの準備中'); // 準備（bootstrap）がまだなら、終わってから押せる
+      state.loggingIn = false; setLoginButton(Boolean(state.clientId), state.clientId ? 'Googleでログイン' : 'ログインの準備中'); // 準備（bootstrap）がまだなら、終わってから押せる
     }
   }
 
   function showLoginPanel(message, kind = 'error') {
     const hasPending = pendingCount() > 0 && !$('#workspace').hidden;
     $('#login-panel').hidden = false;
-    if (!hasPending) { $('#workspace').hidden = true; $('#period-control').hidden = true; $('#signout-button').hidden = true; text($('#account-label'), '未ログイン'); }
+    if (!hasPending) { $('#workspace').hidden = true; $('#period-control').hidden = true; $('#signout-button').hidden = true; text($('#account-label'), '未ログイン'); text($('#acct-who'), 'ログインしていません'); nav.stack = []; }
+    paintNav();
     setStatus('ログインしてください', false);
     if (message) showNotice(hasPending ? message + '　保存していない入力は、ログインし直すと戻ります。' : message, kind);
     ensureBootstrap().then(() => preloadGisIfPopup(hasPending)); // ログインの準備（bootstrap）は、ログインの画面を出すときだけ（0.2.6）
@@ -300,7 +382,7 @@
       return true;
     }, (error) => {
       bootJob = null; setLoginButton(false, 'ログインの準備中'); setLoginHelp(error.message);
-      if (!state.data) { setStatus('接続できません', false); showNotice(error.message, 'error', '', () => location.reload()); }
+      if (!state.data) { setStatus('接続できません', false); showNotice(error.message, 'error', '', () => location.reload(), retryable(error)); }
       return false;
     });
     return bootJob;
@@ -311,7 +393,7 @@
     if (state.session) api('endSession', { requestId: requestId() }).catch(() => {});
     clearSession(); state.data = null; clearPendingMarks(); stopRemainPolling(); remain.at = '';
     $('#workspace').hidden = true; $('#period-control').hidden = true; $('#signout-button').hidden = true; $('#login-panel').hidden = false;
-    showNotice(''); text($('#account-label'), '未ログイン'); setStatus('ログアウトしました', false); setLoginHelp('会社のアカウント（本部・店舗）を選んでください。');
+    showNotice(''); text($('#account-label'), '未ログイン'); text($('#acct-who'), 'ログインしていません'); nav.stack = []; paintNav(); setStatus('ログアウトしました', false); setLoginHelp('会社のアカウント（本部・店舗）を選んでください。');
     ensureBootstrap().then(() => preloadGisIfPopup(false)); // 前回の札で開いていたときは、まだ準備していない
   }
 
@@ -322,9 +404,11 @@
       applyWorkspace(payload, opts);
     } catch (error) {
       if (error.code === 'SESSION' || error.code === 'DENIED' || error.code === 'LOGIN') { showLoginPanel(error.message, error.code === 'SESSION' ? 'info' : 'error'); }
-      else { setStatus('情報を取得できません', false); showNotice(error.message, 'error', '', () => { showProgress('読み込み中…'); refreshWorkspace(month, opts).catch(() => {}).finally(hideProgress); });
+      else { setStatus('情報を取得できません', false);
+        // 0.2.12: 幕の読み込み（opts.overlay）で、やり直せば直る失敗は、呼んだ側が同じ幕にハチと「もう一度」を出す＝上のお知らせは重ねない
+        if (!(opts.overlay && retryable(error))) showNotice(error.message, 'error', '', () => { loadOnOverlay({ text: '読み込み中…', title: '注文を読み込めませんでした', run: () => refreshWorkspace(month, { ...opts, overlay: true }) }); }, retryable(error));
         if (state.data) renderWorkspace(); // 読めなかったときは、いま持っている月の表に戻す（仮の行のままにしない）
-        else { const host = $('#order-content'); if (host) host.innerHTML = emptyState('注文を読み込めませんでした。', '上の「もう一度」を押してください。入れた数は、この端末に残っています。'); } }
+        else { const host = $('#order-content'); if (host) fillEmpty(host, 'notLoaded'); } }
       throw error;
     }
   }
@@ -341,9 +425,12 @@
       $('#login-panel').hidden = true; $('#workspace').hidden = false; $('#period-control').hidden = false; $('#signout-button').hidden = false;
       const who = payload.principal || {};
       text($('#account-label'), who.shortLabel || who.label || who.email || 'ログイン中'); $('#account-label').title = who.label || who.email || '';
+      text($('#acct-who'), 'ログイン中: ' + (who.label || who.email || who.shortLabel || '') + (who.roleLabel ? '（' + who.roleLabel + '）' : '')); // 右上のメニューの1行め（字のまま）
       setStatus('接続中', true); showNotice('');
       if (!remain.at) remain.at = nowLabel(); startRemainPolling();
-      renderWorkspace();
+      if (nav.month && nav.month !== payload.month?.month) nav.stack = []; // 月が替わったら、前の月の表へは戻さない（月は「対象月」で選ぶ）
+      nav.month = payload.month?.month || '';
+      renderWorkspace(); paintNav();
       if (opts.reapply && opts.reapply.month === payload.month?.month) { const n = applyChanges(opts.reapply.changes); if (n) toast(`保存できていなかった入力を ${n} 件戻しました。自動で保存します。`); }
       if (opts.restoreDraft) restoreDraft();
       perfNote('render:workspace', t0);
@@ -484,11 +571,12 @@
     const config = data.month || {};
     const host = $('#order-content');
     const products = filteredProducts(data.products || []);
-    if (state.view === 'month') { host.innerHTML = renderMonthSummary(data, products, config); scrollToOwnColumn(host); return; }
+    // 0.2.12: 空は、点線の箱の中に止まったハチ・ひとこと・次の一手（fillEmpty）。BY の商品が無い月は、前と同じ「入れ方」の札（renderSetupCard）
+    if (state.view === 'month') { if (!products.length && (data.products || []).length) { fillEmpty(host, 'search'); return; } if (!products.length && data.principal?.role !== 'BY') { fillEmpty(host, 'none'); return; } host.innerHTML = renderMonthSummary(data, products, config); scrollToOwnColumn(host); return; }
     const weeks = Array.isArray(data.weeks) ? data.weeks : [];
-    if (!(data.products || []).length) { if (data.principal?.role === 'BY') renderSetupCard(host, config); else host.innerHTML = emptyState('この月の注文書は、まだありません。', '畜産BYがこの月の商品を入れると、週ごとの表が出ます。'); return; }
-    if (!weeks.length) { host.innerHTML = emptyState('この月の注文書は、まだありません。', '画面を読み込み直してください。'); return; }
-    if (!products.length) { host.innerHTML = emptyState('探した商品は見つかりませんでした。', 'ひらがな・カタカナ・ローマ字・JANの一部でも探せます。空白で区切ると、どの語も含む商品だけが出ます。'); return; }
+    if (!(data.products || []).length) { if (data.principal?.role === 'BY') renderSetupCard(host, config); else fillEmpty(host, 'none'); return; }
+    if (!weeks.length) { fillEmpty(host, 'none'); return; }
+    if (!products.length) { fillEmpty(host, 'search'); return; }
     // 週はタブで切り替える（PO 2026-10-28）。店は横に7日・BY と倉庫は縦に日付（日ごとの帯）。BY と倉庫は、週のタブの上に「在庫数と注文の合計」（PO 2026-10-29）
     const idx = currentWeekIndex(weeks); const week = weeks[idx];
     const before = host.querySelector('.week-card .table-scroll'); const keep = before && host.dataset.week === weekKeyOf(week) ? { top: before.scrollTop, left: before.scrollLeft } : null;
@@ -823,6 +911,40 @@
     card.append(title, p, actions); host.append(card);
   }
   function emptyState(title, description) { return `<div class="empty-state"><div><strong>${esc(title)}</strong><p>${esc(description)}</p></div></div>`; }
+  /**
+   * 空のカード（0.2.12）: 点線の箱の中に、止まったハチ（48px・動かない）・ひとこと・次の一手の釦。本物の空と、ハチの見本（bee-demo.js）で同じ物を使う。
+   *   kind: none＝この月の注文書がまだ無い（読み込み直す）／search＝探した商品が無い（打った字は字のまま・探す字を消す）／notLoaded＝注文をまだ読めていない（読み込む）
+   *   demo（見本だけ）: { style: 絵の案, onAction: 釦を押したとき（本物の操作の代わり）, sample: { q, month }（字に出す見本の値・いまの探す字・月は読まない） }
+   *   部品が読めない端末は、前と同じ字に次の一手の釦を添える
+   */
+  function fillEmpty(host, kind, demo) {
+    const s = demo && demo.sample;
+    const month = s ? (s.month || '') : (state.data?.month?.label || '');
+    let o;
+    if (kind === 'search') {
+      const q = s ? (s.q || '') : String($('#product-search')?.value || '').trim();
+      o = { title: '探した商品は見つかりませんでした', text: (q ? `「${q}」で探しています。` : '') + 'ひらがな・カタカナ・ローマ字・JANの一部でも探せます。空白で区切ると、どの語も含む商品だけが出ます。', actionLabel: '探す字を消す', onAction: clearSearch };
+    } else if (kind === 'notLoaded') {
+      o = { title: '注文を、まだ読めていません', text: '通信が戻ったら「読み込む」を押してください。入れた数は、この端末に残っています。', actionLabel: '読み込む', onAction: () => reloadMonth('注文を読み込んでいます…') };
+    } else {
+      o = { title: (month ? month + 'の' : 'この月の') + '注文書は、まだありません', text: '畜産BYがこの月の商品を入れると、週ごとの表が出ます。入ったあとは「読み込み直す」を押してください。', actionLabel: '読み込み直す', onAction: () => reloadMonth((month ? month + 'を' : '注文を') + '読み込んでいます…') };
+    }
+    if (demo && demo.onAction) o.onAction = demo.onAction; // 見本: 本物の操作（読み込み・探す字を消す）をしない
+    host.replaceChildren(); host.dataset.week = '';
+    const box = document.createElement('div'); box.className = 'empty-state is-bee'; box.dataset.empty = kind; host.append(box);
+    const MB = mb();
+    if (MB) { MB.empty(box, { title: o.title, text: o.text, actionLabel: o.actionLabel, onAction: o.onAction, size: 's48', style: demo ? demo.style : undefined }); return box; }
+    const inner = document.createElement('div'); const t = document.createElement('strong'); t.textContent = o.title; const p = document.createElement('p'); p.textContent = o.text;
+    const b = makeButton(o.actionLabel, () => { if (b.disabled) return; b.disabled = true; o.onAction(); }, 'button button-secondary empty-action'); inner.append(t, p, b); box.append(inner);
+    return box;
+  }
+  /** 探す字を消して、その月の商品を全部出す（空のカードの次の一手） */
+  function clearSearch() {
+    const input = $('#product-search'); if (input) input.value = '';
+    window.clearTimeout(state.searchTimer); state.search = ''; state.matches = null;
+    const sug = $('#search-suggestions'); if (sug) sug.hidden = true; if (input) input.setAttribute('aria-expanded', 'false');
+    renderOrders(); if (input) input.focus();
+  }
   function makeButton(label, handler, classes) { const button = document.createElement('button'); button.type = 'button'; button.className = classes; button.textContent = label; button.addEventListener('click', handler); return button; }
   function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`; }
 
@@ -1080,7 +1202,7 @@
       await settleSaves(); // ⚠（保存できない欄）は、入れた数のまま残る
       await refreshWorkspace(state.data?.month?.month);
       setRemainAt(nowLabel()); perfNote('refresh', t0);
-    } catch (error) { if (error.code !== 'SESSION') toast(error.message, true, refreshAll); }
+    } catch (error) { if (error.code !== 'SESSION') toast(error.message, true, refreshAll, { bee: retryable(error) }); } // 0.2.12: やり直せば直る失敗だけ困り顔のハチ（読み直すだけ＝何回押しても同じ）
     finally { remain.refreshing = false; done(); const b = $('#refresh-button'); if (b) { b.disabled = false; b.classList.remove('is-busy'); b.removeAttribute('aria-busy'); b.textContent = '更新'; delete b.dataset.idleLabel; } } // 読み直しで作り直したボタンも戻す
   }
   /** 保存の列が終わるのを待つ（Excel・印刷・月の切り替えの前）。返す値: 保存できていない欄の数 */
@@ -1159,7 +1281,7 @@
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast(`「${book.fileName}」をダウンロードしました（週ごと ${book.sheetNames.length - 1} 枚＋月間合計）。`); perfNote('excel', t0);
     } catch (error) {
-      if (error.code === 'SESSION') showLoginPanel(error.message, 'info'); else toast(error.message, true, error.code === 'NETWORK' ? exportExcel : null);
+      if (error.code === 'SESSION') showLoginPanel(error.message, 'info'); else toast(error.message, true, retryable(error) ? exportExcel : null, { bee: retryable(error) }); // 0.2.12: 混雑（BUSY）も「もう一度」・困り顔のハチ
     } finally { done(); }
   }
 
@@ -1545,9 +1667,9 @@
     const next = $('#month-select').value;
     if ((await settleSaves()) && !window.confirm('保存できていない欄（⚠）があります。月を切り替えると消えます。切り替えますか？')) { $('#month-select').value = state.data?.month?.month || ''; return; }
     clearPendingMarks(); state.weekKey = '';
-    const t0 = performance.now(); const label = $('#month-select').selectedOptions[0]?.textContent || '';
-    showProgress(`${label}を読み込んでいます…`); renderSkeleton(`${label}を読み込んでいます…`);
-    refreshWorkspace(next).then(() => perfNote('month', t0)).catch(() => {}).finally(hideProgress);
+    const t0 = performance.now(); const label = $('#month-select').selectedOptions[0]?.textContent || ''; const now = state.data?.month?.label || '';
+    // 0.2.12: 幕のハチ（0.3 秒を超えたら）・やり直せば直る失敗は同じ幕に「もう一度」（閉じると、いまの月の表のまま）
+    loadOnOverlay({ text: `${label}を読み込んでいます…`, skeleton: `${label}を読み込んでいます…`, title: `${label}を開けませんでした`, closeLabel: now ? `閉じる（${now}のまま）` : '閉じる', run: () => refreshWorkspace(next, { overlay: true }), perf: ['month', t0] });
   });
   // 表の入力と週のタブ（表の入れ物で受ける。表を描き直しても付け直さない）
   (() => {
@@ -1584,6 +1706,7 @@
   /** 週のタブ: 押したタブをすぐ選んだ形にして（印つき）、次の描画で表を描く（押した反応を先に返す） */
   function switchWeek(b) {
     if (b.classList.contains('is-active')) return;
+    notePlace(placeNow()); // 0.2.12: 「← ひとつ前に戻る」で、いまの週へ戻れる
     const t0 = performance.now(); const key = b.dataset.week; state.weekKey = key;
     document.querySelectorAll('#order-content .week-tab').forEach((x) => { const on = x === b; x.classList.toggle('is-active', on); x.setAttribute('aria-selected', String(on)); });
     b.classList.add('is-loading');
@@ -1601,6 +1724,7 @@
   });
   document.addEventListener('click', (event) => { if (!event.target.closest('.search-area')) { $('#search-suggestions').hidden = true; $('#product-search').setAttribute('aria-expanded', 'false'); } });
   document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => {
+    if (state.view !== button.dataset.view) notePlace(placeNow()); // 0.2.12: 「← ひとつ前に戻る」で、いまの表（週・月間合計）へ戻れる
     state.view = button.dataset.view;
     document.querySelectorAll('[data-view]').forEach((b) => { b.classList.toggle('is-active', b === button); b.setAttribute('aria-selected', String(b === button)); });
     if (state.data) renderOrders();
@@ -1632,7 +1756,7 @@
   function perfText() {
     const head = ['操作', '回数', '最後（秒）', '中央値（秒）', 'いちばん遅い（秒）', 'サーバーの中・全体（秒・中央値）'].concat(SERVER_PARTS.map(([, label]) => 'うち ' + label + '（秒・中央値）'), ['返事（KB）']).join('\t');
     const lines = perfSummary().map((x) => perfCells(x).join('\t'));
-    return [`テンチャク【畜産】 待ち時間の記録（${APP_VERSION}・${new Date().toLocaleString('ja-JP')}）`, head].concat(lines, ['（サーバーの中の内訳は重なる所があり、足しても全体になりません。ロックの中は、読む・書く・記録の一部を含みます）', `BUSY ${perfCount.busy} 回・通信の失敗 ${perfCount.network} 回・同じ操作番号の送り直し ${perfCount.resend} 回`]).join('\n');
+    return [`テンチャク【畜産】 待ち時間の記録（${SCREEN_VERSION}・${new Date().toLocaleString('ja-JP')}）`, head].concat(lines, ['（サーバーの中の内訳は重なる所があり、足しても全体になりません。ロックの中は、読む・書く・記録の一部を含みます）', `BUSY ${perfCount.busy} 回・通信の失敗 ${perfCount.network} 回・同じ操作番号の送り直し ${perfCount.resend} 回`]).join('\n');
   }
   function showPerfPanel() {
     const root = $('#modal-root'); if (!root) return;
@@ -1686,12 +1810,102 @@
     node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPerfPanel(); } });
   });
 
+  // ------------------------------------------------------------ ← ひとつ前に戻る・↑ TOP（0.2.12・上の帯の左＝帯と一緒にいつも見える・ui_design_principles 原則0）
+  //   ひとつ前＝ひとつ前に見ていた表（週ごと／月間合計・週のタブ）。手元で描き直すだけ（窓口を呼ばない）。月を替えたら前の月の表へは戻さない（月は「対象月」で選ぶ）。
+  //   前が無い・ログインの画面では薄くして押せない（消さない）。TOP＝本文（main）と表の枠を、いちばん上へ（横の位置は変えない＝店の今日の列のまま）
+  const nav = { stack: [], busy: false, month: '' };
+  const placeNow = () => ({ view: state.view, week: $('#order-content')?.dataset.week || state.weekKey || '' });
+  function notePlace(prev) { if (nav.busy || !prev || !state.data) return; const last = nav.stack[nav.stack.length - 1]; if (!last || last.view !== prev.view || last.week !== prev.week) nav.stack.push(prev); if (nav.stack.length > 30) nav.stack.shift(); paintNav(); }
+  function paintNav() { const b = $('#nav-back'); if (!b) return; const off = !nav.stack.length || $('#workspace').hidden; b.disabled = off; b.title = off ? 'この画面より前はありません（月は「対象月」で選びます）' : 'ひとつ前に見ていた表（' + (nav.stack[nav.stack.length - 1].view === 'month' ? '月間合計' : '週ごと') + '）へ戻ります'; }
+  function goBack() {
+    const p = nav.stack.pop(); paintNav(); if (!p || !state.data) return;
+    nav.busy = true;
+    try {
+      state.view = p.view;
+      document.querySelectorAll('[data-view]').forEach((b) => { const on = b.dataset.view === p.view; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
+      state.weekKey = p.week; renderOrders();
+    } finally { nav.busy = false; paintNav(); }
+  }
+  function goTop() {
+    const main = $('#main'); if (main) main.scrollTop = 0; window.scrollTo(0, 0);
+    document.querySelectorAll('#order-content .table-scroll').forEach((b) => { b.scrollTop = 0; });
+  }
+  $('#nav-back')?.addEventListener('click', goBack);
+  $('#nav-top')?.addEventListener('click', goTop);
+
+  // ------------------------------------------------------------ 右上のアカウントのメニュー（▾・0.2.12）: ログイン中のアカウント・待つ間のハチの絵（もふ／むぎわら）・ハチの見本の入口（bee-demo.js が足す）
+  function toggleAcctMenu(force) {
+    const m = $('#acct-menu'), b = $('#acct-btn'); if (!m || !b) return;
+    const open = force === undefined ? m.hidden : Boolean(force);
+    m.hidden = !open; b.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const pick = $('#bee-pick'), MB = mb();
+    if (pick && MB && !pick.dataset.built) {
+      pick.dataset.built = '1';
+      const t = document.createElement('p'); t.className = 'bee-pick-title'; t.textContent = '待つ間・つながらないときのハチの絵'; pick.append(t);
+      MB.picker(pick, { label: 'ハチの絵を選ぶ' });
+      loadBeeDemo().then(() => { if (window.CHIKUSAN_BEE_DEMO_ENTRY) window.CHIKUSAN_BEE_DEMO_ENTRY(pick); }); // 見本の入口（見本の台本はメニューを開いたときに読む）
+    }
+    m.style.right = '0px'; const r = m.getBoundingClientRect(); if (r.left < 8) m.style.right = (r.left - 8) + 'px'; // 狭い幅で画面の外へ出ない
+  }
+  function closeAcctMenu() { const m = $('#acct-menu'); if (m && !m.hidden) toggleAcctMenu(false); }
+  // ハチの見本の台本（bee-demo.js・約 17KB）は、使うとき（メニューを開いた・利用ガイドから見本へ来た）に読む＝開く速さに足さない（店の PC 相当で、開くのに 0.1 秒ほど効いた・実測）
+  let demoJob = null;
+  function loadBeeDemo() {
+    if (window.CHIKUSAN_BEE_DEMO) return Promise.resolve(true);
+    if (!demoJob) demoJob = new Promise((resolve) => { const s = document.createElement('script'); s.src = 'bee-demo.js?v=' + SCREEN_VERSION; s.onload = () => resolve(Boolean(window.CHIKUSAN_BEE_DEMO)); s.onerror = () => { demoJob = null; s.remove(); resolve(false); }; document.head.append(s); });
+    return demoJob;
+  }
+  $('#acct-btn')?.addEventListener('click', () => toggleAcctMenu());
+  document.addEventListener('click', (e) => { const w = $('#acct-wrap'); if (w && !w.contains(e.target)) closeAcctMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAcctMenu(); });
+
+  // ------------------------------------------------------------ 新しい版の自動の読み直し（0.2.12・ver.js と比べる・ナレッジ principles_web_frontend_cache_busting「3回目で仕組みにした」）
+  //   GitHub Pages は index.html を端末に最大 10 分覚えさせる＝公開しても前の画面が出ることがある。ver.js（版の字だけ）を毎回ちがうアドレスで読み、画面の版と比べる。
+  //   開いた直後でまだ何も押していない → その場で1回だけ読み直す／使っている途中（タブに戻った・20 分ごと）・Google から戻った直後 → 上に知らせだけ（見ている所・入れた数を消さない）。
+  //   読み直してもまだ前の版（公開が行き渡る前）なら、知らせだけ（くり返さない＝sessionStorage に覚える。覚えられない端末も知らせだけ）。ver.js が無い（前の公開）・読めない＝何もしない
+  const VER_KEY = 'chikusan_ver_reloaded';
+  const ver = { touched: false, at: Date.now(), why: 'open' };
+  ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { ver.touched = true; }, { capture: true, passive: true }));
+  window.__chikusanVer = (v) => {
+    v = String(v || ''); if (!/^[0-9]+(\.[0-9]+){1,3}$/.test(v)) return; // 版の字の形だけ受ける
+    const mine = shortVersion(SCREEN_VERSION);
+    if (v === mine) { try { window.sessionStorage.removeItem(VER_KEY); } catch {} return; }
+    let tried = ''; try { tried = window.sessionStorage.getItem(VER_KEY) || ''; } catch { tried = v; }
+    const busy = pendingCount() > 0 || auto.inflight || state.loggingIn || state.leaving || Boolean($('#progress')?.classList.contains('is-error'));
+    if (ver.why === 'open' && !ver.touched && Date.now() - ver.at < 20000 && !busy && tried !== v) { try { window.sessionStorage.setItem(VER_KEY, v); } catch {} location.reload(); return; }
+    const note = $('#ver-note'); if (!note) return;
+    text($('#ver-note-text'), `新しい版があります（いま ${mine} → 新 ${v}）。読み直すと新しい画面になります。`); note.hidden = false;
+  };
+  function verCheck(why) {
+    ver.why = why || 'later';
+    const s = document.createElement('script'); s.src = 'ver.js?t=' + Date.now(); s.async = true; // 毎回ちがうアドレス＝端末の覚えを通らない（同じ所の台本＝外から読む物は足さない）
+    s.onload = s.onerror = () => s.remove(); document.head.append(s);
+  }
+  $('#ver-note-reload')?.addEventListener('click', () => { if (pendingCount() && !window.confirm('保存できていない欄（保存中・⚠）があります。読み直すと消えます。読み直しますか？')) return; location.reload(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verCheck('later'); });
+  window.setInterval(() => { if (document.visibilityState === 'visible') verCheck('later'); }, 20 * 60 * 1000);
+
+  // ?beedemo=1（利用ガイドの節「待つ間のハチの絵」の「ハチの見本を見る」・0.2.12）: 開いたあとに1回だけハチの見本を開く（見本の「← 利用ガイドに戻る」でガイドへ戻る）
+  const DEMO_FLAG_KEY = 'chikusan_open_beedemo';
+  function takeDemoFlag() {
+    let on = false;
+    try { const u = new URL(location.href); if (u.searchParams.get('beedemo') === '1') { u.searchParams.delete('beedemo'); history.replaceState(null, '', u.pathname + u.search + u.hash); window.sessionStorage.setItem(DEMO_FLAG_KEY, '1'); } } catch {}
+    try { on = window.sessionStorage.getItem(DEMO_FLAG_KEY) === '1'; window.sessionStorage.removeItem(DEMO_FLAG_KEY); } catch {}
+    return on;
+  }
+  // ハチの見本（bee-demo.js）が呼ぶ本物の関数（幕・カード・空・お知らせ。データ・札・窓口には触らない）
+  window.CHIKUSAN_BEE = Object.freeze({ showProgress, hideProgress, showRetry, fillEmpty, toast, NET_MSG, closeAcctMenu });
+
   async function start() {
     noteServerVersion('');
     try { window.sessionStorage.removeItem('livestock-order-session-v1'); } catch {}
     const redirect = L ? L.consumeRedirect(window.__oauthRedirectHash, store('local') || { getItem: () => null, setItem() {}, removeItem() {} }, Date.now()) : null;
     window.__oauthRedirectHash = null;
     renderInAppWarning();
+    const demo = takeDemoFlag();
+    verCheck(redirect ? 'login' : 'open'); // 窓口の読み込みと並べて読む＝待ちを足さない。Google から戻った直後は自動で読み直さない（知らせだけ）
+    const openDemo = () => { if (demo && mb()) loadBeeDemo().then((ok) => { if (ok) window.CHIKUSAN_BEE_DEMO.start({ fromGuide: true }); }); };
     if (!GAS_URL_OK) { setStatus('接続先の設定待ち', false); setLoginButton(false, 'ログインの準備中'); setLoginHelp('GASの導入の設定が終わると、ログインできます。'); return; }
     setStatus('接続を確かめています', false);
     const t0 = performance.now();
@@ -1700,11 +1914,13 @@
     state.session = readSession();
     if (state.session) { // 前回のログインの札がある: 注文の読み込みだけ（札が切れていたら、ログインの画面を出すときに準備する）
       $('#login-panel').hidden = true; $('#workspace').hidden = false; text($('#account-label'), 'ログイン中…');
-      showProgress('前回のログインで開いています…'); renderSkeleton('注文を読み込んでいます…');
-      await refreshWorkspace().then(() => perfNote('open', t0)).catch(() => { /* 画面に出してある */ }).finally(hideProgress);
+      // 0.2.12: 幕のハチ（0.3 秒を超えたら）・やり直せば直る失敗は同じ幕に「もう一度」（閉じると「注文を、まだ読めていません［読み込む］」）
+      await loadOnOverlay({ text: '前回のログインで開いています…', skeleton: '注文を読み込んでいます…', title: '注文を読み込めませんでした', run: () => refreshWorkspace(undefined, { overlay: true }), perf: ['open', t0] });
+      openDemo();
       return;
     }
     const ready = await ensureBootstrap();
+    openDemo();
     if (!ready) return;
     preloadGisIfPopup(false);
     if (redirect && redirect.error) showLoginHelpKind(redirect.error);

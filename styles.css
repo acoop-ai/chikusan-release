@@ -514,3 +514,144 @@ tr.is-aggregate>td.col-sum,tr.is-aggregate>td.col-cap,tr.is-aggregate>td.col-res
 .side-version.is-mismatch{padding:6px 8px;background:#fff0ee}
 .page-footer .app-version{display:none;color:#46564d;font-size:12px;font-weight:600}
 @media(max-width:680px){.page-footer .app-version{display:inline;padding:4px 6px}.page-footer .app-version.is-mismatch{padding:4px 8px}}
+
+/* 0.2.12（2026-11-26 PO「ハチの動きOK　他へ広げて下さい」）: 待つ間・つながらない・空のミツバチ（共通の部品 mitsubachi.css の写しが色の言葉 --mb-* を借りる）・
+   上の帯の「← ひとつ前に戻る」「↑ TOP」（帯と一緒にいつも見える＝原則0）・右上のアカウントのメニュー（▾）・新しい版の知らせ・画面のいちばん下の生成AIの明示 */
+.topbar{gap:10px}
+.nav-fixed{display:flex;align-items:center;gap:6px;margin-right:auto}
+.topbar-center{margin-right:auto}
+.nav-btn{display:inline-flex;align-items:center;gap:0;min-height:34px;padding:5px 11px;border:1px solid #cbd8ce;border-radius:8px;background:#fff;color:#2f4237;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;text-decoration:none}
+.nav-btn:hover:not(:disabled){border-color:#9fbea8;background:#f2f8f3;color:var(--green)}
+.nav-btn:disabled{cursor:not-allowed;opacity:.5}
+.acct-wrap{position:relative}
+.acct-btn{display:inline-flex;align-items:center;gap:6px;max-width:260px;min-height:34px;padding:5px 10px;border:1px solid #cbd8ce;border-radius:8px;background:#fff;color:#2f4237;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.acct-btn:hover{background:#f2f8f3}
+.acct-btn .account-label{color:#2f4237;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-caret{color:#5f6d64;font-size:11px}
+.acct-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:300px;max-width:calc(100vw - 16px);padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 10px 28px #1838222b;color:var(--ink);font-size:13px}
+.acct-who{margin:0;padding:4px 6px 8px;border-bottom:1px solid var(--line);color:#46564d;font-size:12px;word-break:break-all}
+.bee-pick{--mb-ink:var(--ink);--mb-muted:#4f5f55;--mb-line:#cbd8ce;--mb-btn-edge:var(--green);padding:8px 2px 2px}
+.bee-pick-title{margin:0 6px 6px;font-weight:700;font-size:13px}
+.bee-pick .mb-pick{padding:0 6px;flex-wrap:nowrap;white-space:nowrap}
+.bee-pick .mb-pick-note{margin:6px 6px 0}
+.bee-demo-open{display:block;width:100%;margin-top:8px;padding:8px 6px 4px;border:0;border-top:1px dashed #cbd8ce;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.bee-demo-open:hover{background:#f2f8f3}
+.bee-demo-open strong{display:block;font-size:13px}
+.bee-demo-open small{display:block;color:#4f5f55;font-size:12px;line-height:1.45}
+.ver-note{position:fixed;top:calc(var(--fixed-header) + 6px);left:calc(var(--fixed-side) + 16px);right:16px;z-index:19;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;border:2px solid #c2410c;border-radius:9px;background:#fff7ed;color:#7c2d12;font-size:13px;font-weight:700;box-shadow:0 6px 18px #7c2d1222}
+.ver-note .button{margin:0}
+.genai-credit{margin-left:auto;color:#5f6d64;font-size:11px}
+/* 長い待ちの幕: 押した直後は透明（下を押せない）・0.3 秒を超えたら薄く敷いてカード（is-shown）・やり直せば直る失敗は同じ所（is-error） */
+.progress-overlay{background:transparent}
+.progress-overlay.is-shown{background:#f5f7f5cc}
+.progress-overlay.is-error{background:#e6ece7e6}
+.progress-overlay:not(.is-shown) .progress-card{visibility:hidden}
+.progress-overlay>.progress-card{--mb-surface:#fff;--mb-ink:var(--ink);--mb-muted:#4f5f55;--mb-line:var(--line);--mb-btn-bg:var(--green);--mb-btn-ink:#fff;--mb-btn-edge:var(--green-dark);display:block;max-width:min(560px,calc(100vw - 32px));padding:10px 14px}
+.progress-overlay>.progress-card:empty{display:none}
+.progress-card .mb-cap{font-size:14px;font-weight:700}
+.progress-plain{display:flex;align-items:center;gap:12px;font-size:14px}
+.progress-plain-err strong{display:block;font-size:14px}.progress-plain-err p{margin:6px 0 10px;font-size:13px;line-height:1.6}
+.progress-plain-acts{display:flex;gap:8px}
+/* 空: 点線の箱（前の .empty-state）の中に、止まったハチ・ひとこと・次の一手 */
+.empty-state.is-bee{--mb-surface:#fff;--mb-ink:var(--ink);--mb-muted:#4f5f55;--mb-line:var(--line);--mb-btn-bg:var(--green);--mb-btn-ink:#fff;--mb-btn-edge:var(--green-dark);text-align:left}
+.empty-state.is-bee .mb-ttl{font-size:14px}
+.empty-state.is-bee .mb-sub{max-width:46em;font-size:13px;line-height:1.7}
+.empty-state .empty-action{margin-top:10px}
+/* やり直せば直る失敗のお知らせ（右下・上のお知らせ）: 小さな困り顔のハチを字の前に（動かさない） */
+.toast.has-bee{display:flex;align-items:center;gap:10px}
+.toast.has-bee .toast-retry{flex:none}
+.notice.has-bee .notice-icon{display:none}
+.notice-bee,.toast-bee{flex:none}
+@media print{.nav-fixed,.acct-wrap,.ver-note,.bee-demo-bar,.bee-demo-list,.bee-demo-cap,.bee-demo-stage,.bee-demo-shield,.notice-bee,.toast-bee{display:none!important}.genai-credit{display:inline}}
+/* 狭い幅（スマホ）: 上の帯を2行に（1行め＝名前・利用ガイド・アカウント／2行め＝戻る・TOP・接続の印・ログアウト）。帯の高さの言葉を一緒に上げる（本文の高さが帯に合う） */
+@media(max-width:680px){
+  :root{--fixed-header:86px}
+  .topbar{flex-wrap:wrap;align-content:space-around;row-gap:0;column-gap:6px;padding-top:3px;padding-bottom:3px}
+  .topbar::after{content:"";order:2;flex-basis:100%;height:0}
+  .topbar .brand{order:0;margin-right:auto}
+  .topbar .account-area{display:contents}
+  .topbar .guide-button{order:1}
+  .topbar .acct-wrap{order:2}
+  .nav-fixed{order:3;margin-right:0}
+  .topbar-center{order:4;margin-left:auto;margin-right:0}
+  #signout-button{order:5;margin:0}
+  .nav-btn{min-height:32px;padding:4px 10px}
+  .nav-long{display:none}
+  .acct-btn{padding:4px 9px}
+  .acct-btn .account-label{display:none}
+  .ver-note{left:12px;right:12px}
+  .genai-credit{margin-left:0}
+}
+
+/* ハチの見本（bee-demo.js）: 上の帯と同じ所に見本の帯・左に場面の一覧・場面の上に進める釦と説明。本物の幕は場面の置き場の中に（--bd-top・--bd-left は bee-demo.js が決める） */
+body.bee-demo-on .topbar,body.bee-demo-on .app-shell,body.bee-demo-on .ver-note{visibility:hidden}  /* 見本の間、元の画面は見本の下（押せない）＝見えない形（形は残す＝見本の帯の位置を「← ひとつ前に戻る」に合わせるのに使う）。戻ると元のまま */
+body.bee-demo-on .progress-overlay{top:var(--bd-top,0px);left:var(--bd-left,0px);right:0;bottom:0;z-index:9996}
+body.bee-demo-on .toast{z-index:9997}
+.bee-demo-bar{position:fixed;top:0;left:0;right:0;z-index:10002;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:44px;padding:6px 26px;background:#1f3a2b;color:#fff}
+.bee-demo-bar .bd-badge{padding:1px 8px;border-radius:6px;background:#f0b531;color:#3b2a1a;font-size:13.5px;font-weight:800;white-space:nowrap}
+.bee-demo-bar .nav-fixed{margin-right:0}
+.bee-demo-bar .bd-lead{min-width:0;font-size:14px}
+.bee-demo-bar .bd-keys{margin-left:auto;font-size:13px;opacity:.9;white-space:nowrap}
+.bee-demo-list{position:fixed;left:0;bottom:0;z-index:10001;width:250px;overflow:auto;overscroll-behavior:contain;padding:8px 8px 16px;border-right:1px solid #e8d49a;background:#fffdf5}
+.bee-demo-list .bdl-title{margin:2px 6px 4px;color:#3b2a1a;font-size:15px;font-weight:800}
+.bee-demo-list .bdl-head{margin:8px 6px 2px;color:#6b4e16;font-size:13px;font-weight:700}
+.bee-demo-list .bdl-item{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;margin-bottom:2px;padding:4px 8px;border:0;border-left:4px solid transparent;border-radius:6px;background:none;color:var(--ink);font:inherit;font-size:14.5px;text-align:left;cursor:pointer}
+.bee-demo-list .bdl-item:hover{background:#fff1c9}
+.bee-demo-list .bdl-item[aria-current="step"]{border-left-color:#c98a06;background:#ffe8a3;font-weight:700}
+.bee-demo-list .bdl-n{display:inline-flex;flex:none;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid #c98a06;border-radius:50%;background:#fff;color:#6b4e16;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.bee-demo-list .bdl-item[aria-current="step"] .bdl-n{background:#c98a06;color:#fff}
+.bee-demo-list.is-drop{right:0;bottom:auto;width:auto;max-height:60vh;border-right:0;border-bottom:1px solid #e8d49a;box-shadow:0 8px 18px #0000002e}
+.bee-demo-cap{position:fixed;left:0;right:0;z-index:10001;display:grid;gap:4px;padding:10px 18px;border-bottom:1px solid #e8d49a;background:#fff8e1;color:#3b2a1a}
+.bee-demo-cap .bd-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.bee-demo-cap .button{margin:0;min-height:38px;font-size:13px}
+.bee-demo-cap .bd-count{min-width:4.2em;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+.bee-demo-cap .bd-autobox{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.bee-demo-cap .bd-auto[aria-pressed="true"],.bee-demo-cap .bd-pause[aria-pressed="true"]{background:#f0b531;color:#3b2a1a}
+.bee-demo-cap .bd-left{min-width:0;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bee-demo-cap .bd-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:4px}
+.bee-demo-cap .bd-style{padding:0 10px;border:1px solid #c98a06;border-radius:999px;background:#fff;font-size:14px;white-space:nowrap}
+.bee-demo-cap .bd-name{font-size:21px}
+.bee-demo-cap .bd-when{max-width:60em;margin:0;font-size:17px;line-height:1.5}
+.bee-demo-cap .bd-note{max-width:70em;margin:0;color:#5d4a1f;font-size:14px}
+.bee-demo-cap .bd-still{margin:0;font-size:14px;font-weight:700}
+.bee-demo-shield{position:fixed;inset:0;z-index:9990;background:transparent}
+.bee-demo-stage{position:fixed;right:0;bottom:0;z-index:9995;overflow:auto;padding:24px clamp(16px,3vw,48px);background:#f5f7f5}
+.bee-demo-stage.is-guide{display:flex;flex-direction:column;padding:0;background:#fff}
+@media(max-width:760px){
+  .bee-demo-bar{gap:4px 8px;padding:5px 8px}
+  .bee-demo-bar .bd-lead,.bee-demo-bar .bd-keys{display:none}
+  .bee-demo-cap{padding:8px 10px}
+  .bee-demo-cap .bd-count{min-width:3.6em;font-size:19px}
+  .bee-demo-cap .bd-autobox{margin-left:0}
+  .bee-demo-cap .bd-long{display:none}
+  .bee-demo-cap .bd-name{font-size:18px}
+  .bee-demo-cap .bd-when{font-size:15.5px}
+}
+
+/* 0.2.12 表の見出しと左の列（原則4・前からある表も確かめた）: 「在庫数と注文の合計（月）」の表は、狭い幅で枠を横に送ると商品の列が流れていた（0.2.11 も同じ・375 で 140px）
+   → 商品の列を左に残す（見出しは上と左の両方に残る）。狭い幅では商品の列を 150px までにして、数字の列が見える幅を残す（左の列が枠の 6 割を超えない） */
+.stock-table th:first-child,.stock-table td.stock-product{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #dfe7e0}
+.stock-table thead th:first-child{z-index:3;background:#f4f7f4}
+@media(max-width:680px){.stock-table th:first-child,.stock-table td.stock-product{min-width:120px;max-width:150px;white-space:normal}}
+
+/* 利用ガイド（0.2.12）: 待つ間は本文の場所の真ん中にハチ（.wait-place）・いちばん下に「待つ間のハチの絵」・最後に生成AIの明示・1920 でも横幅を使う（文の行は 60 字ほどまで） */
+.guide-page .guide-main{max-width:none;margin-left:0;margin-right:0}
+@media(min-width:761px){.guide-page .guide-nav{min-height:calc(100vh - var(--fixed-header) - 32px);align-content:start}} /* 目次は左のサイドとして本文の高さいっぱい（送っても左に残る・1920 の高い画面でも目次の箱が画面の真ん中まで届く） */
+.guide-page .guide-lead,.guide-page .guide-steps,.guide-page .guide-tips,.guide-page .guide-trouble,.guide-page .gbee-notes{max-width:60em}
+.guide-page #guide-status.is-wait{display:flex;min-height:calc(100% - 20px)}
+.wait-place{flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;padding:16px;--mb-surface:#fff;--mb-ink:var(--ink);--mb-muted:#4f5f55;--mb-line:var(--line);--mb-btn-bg:var(--green);--mb-btn-ink:#fff;--mb-btn-edge:var(--green-dark)}
+.wait-place .mb-wait,.wait-place .mb-err{max-width:min(560px,100%);border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 4px 12px #18382214}
+.gbee{--mb-ink:var(--ink);--mb-muted:#4f5f55;--mb-line:#cbd8ce;--mb-btn-edge:var(--green)}
+.gbee-scenes{display:flex;flex-wrap:wrap;gap:12px;margin:0;padding:0;list-style:none}
+.gbee-scene{position:relative;display:grid;flex:1 1 220px;max-width:340px;justify-items:start;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fbfcfb}
+.gbee-scene strong{font-size:15px}
+.gbee-scene .gbee-t{color:#2c3c32;font-size:14px;line-height:1.6}
+.gbee-n{position:absolute;top:-10px;left:-8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#c2410c;color:#fff;font-size:13px;font-weight:700}
+.gbee-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px;border:1px dashed #cbd8ce;border-radius:10px;background:#fff}
+.gbee-pick-title{flex-basis:100%;margin:0;font-weight:700;font-size:14px}
+.gbee-pick .mb-pick-note{flex-basis:100%;margin:0}
+.gbee-demo{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid var(--green);border-radius:8px;background:var(--green);color:#fff;font-weight:700;text-decoration:none}
+.gbee-demo:hover{background:var(--green-dark)}
+.gbee-demo-t{color:#4f5f55;font-size:13px}
+.gbee-notes{margin:0;padding-left:20px;color:#3e4f45;font-size:15px}
+.guide-credit{margin:18px 0 0;color:#5f6d64;font-size:11px;text-align:right}

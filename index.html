@@ -9,30 +9,40 @@
   <title>テンチャク【畜産】</title>
   <meta name="application-name" content="テンチャク畜産">
   <meta name="apple-mobile-web-app-title" content="テンチャク畜産">
-  <script src="oauth-return.js?v=livestock-order-api-0.2.11"></script>
-  <link rel="stylesheet" href="styles.css?v=livestock-order-api-0.2.11">
-  <script src="config.js?v=livestock-order-api-0.2.11" defer></script>
-  <script src="login.js?v=livestock-order-api-0.2.11" defer></script>
-  <script src="search-norm.js?v=livestock-order-api-0.2.11" defer></script>
-  <script src="search-words.js?v=livestock-order-api-0.2.11" defer></script>
-  <script src="product-sheet.js?v=livestock-order-api-0.2.11" defer></script>
-  <script src="order-book.js?v=livestock-order-api-0.2.11" defer></script>
-  <script src="app.js?v=livestock-order-api-0.2.11" defer></script>
+  <script src="oauth-return.js?v=livestock-order-api-0.2.12"></script>
+  <link rel="stylesheet" href="mitsubachi.css?v=0.3.1">
+  <link rel="stylesheet" href="styles.css?v=livestock-order-api-0.2.12">
+  <script src="config.js?v=livestock-order-api-0.2.12" defer></script>
+  <script src="login.js?v=livestock-order-api-0.2.12" defer></script>
+  <script src="search-norm.js?v=livestock-order-api-0.2.12" defer></script>
+  <script src="search-words.js?v=livestock-order-api-0.2.12" defer></script>
+  <script src="product-sheet.js?v=livestock-order-api-0.2.12" defer></script>
+  <script src="order-book.js?v=livestock-order-api-0.2.12" defer></script>
+  <script src="mitsubachi.js?v=0.3.1" defer></script>
+  <script src="app.js?v=livestock-order-api-0.2.12" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <a class="brand" href="#main" aria-label="テンチャク【畜産】 ホーム">
       <span class="brand-mark" aria-hidden="true">畜</span>
       <span><strong>テンチャク【畜産】</strong></span>
     </a>
+    <nav class="nav-fixed" aria-label="戻る・TOP"><button id="nav-back" class="nav-btn" type="button" disabled title="ひとつ前に見ていた表（週・月間合計）へ戻ります" aria-label="ひとつ前に戻る">← <span class="nav-long">ひとつ前に</span>戻る</button><button id="nav-top" class="nav-btn" type="button" title="いま見ている画面のいちばん上へ" aria-label="TOP（いちばん上へ）">↑ TOP</button></nav>
     <div class="topbar-center"><span class="live-dot"></span><span id="status-label">接続を準備しています</span></div>
     <div class="account-area">
       <a class="guide-button" href="guide.html" aria-label="利用ガイドを開く"><span aria-hidden="true">?</span>利用ガイド</a>
-      <span id="account-label" class="account-label">未ログイン</span>
+      <div class="acct-wrap" id="acct-wrap">
+        <button id="acct-btn" class="acct-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="acct-menu" title="アカウントと、待つ間のハチの絵"><span class="acct-icon" aria-hidden="true">👤</span><span id="account-label" class="account-label">未ログイン</span><span class="acct-caret" aria-hidden="true">▾</span></button>
+        <div id="acct-menu" class="acct-menu" hidden>
+          <p class="acct-who" id="acct-who">ログインしていません</p>
+          <div id="bee-pick" class="bee-pick"></div>
+        </div>
+      </div>
       <button id="signout-button" class="button button-quiet" type="button" hidden>ログアウト</button>
     </div>
   </header>
+  <div id="ver-note" class="ver-note" role="status" hidden><span id="ver-note-text"></span><button id="ver-note-reload" class="button button-primary" type="button">読み直す</button></div>
 
   <div class="app-shell">
     <aside class="sidebar" aria-label="メインメニュー">
@@ -41,7 +51,7 @@
         <a class="nav-link is-current" href="#main"><span class="nav-icon" aria-hidden="true">▦</span>発注一覧</a>
       </nav>
       <div class="sidebar-footer">
-        <div id="side-version" class="app-version side-version" data-version="livestock-order-api-0.2.11"><span id="side-version-screen">画面 0.2.11</span><span id="side-version-gas">窓口 確認中</span><span id="side-version-warn" class="side-version-warn" hidden>版が食い違っています</span></div>
+        <div id="side-version" class="app-version side-version" data-version="livestock-order-api-0.2.12"><span id="side-version-screen">画面 0.2.12</span><span id="side-version-gas">窓口 確認中</span><span id="side-version-warn" class="side-version-warn" hidden>版が食い違っています</span></div>
         <div>社内専用システム</div>
       </div>
     </aside>
@@ -94,10 +104,10 @@
         <div id="print-all" class="print-only" aria-hidden="true"></div>
       </section>
 
-      <footer class="page-footer"><span>テンチャク【畜産】</span><span id="app-version" class="app-version" data-version="livestock-order-api-0.2.11">画面 0.2.11 ／ 窓口 確認中</span></footer>
+      <footer class="page-footer"><span>テンチャク【畜産】</span><span id="app-version" class="app-version" data-version="livestock-order-api-0.2.12">画面 0.2.12 ／ 窓口 確認中</span><span class="genai-credit">生成物の作成にAIを利用しています。</span></footer>
     </main>
   </div>
-  <div id="progress" class="progress-overlay" role="status" aria-live="polite" hidden><div><i aria-hidden="true"></i><span>読み込んでいます…</span></div></div>
+  <div id="progress" class="progress-overlay" hidden><div id="progress-card" class="progress-card"></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="modal-root"></div>
 </body>

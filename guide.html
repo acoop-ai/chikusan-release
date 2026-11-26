@@ -6,19 +6,22 @@
   <meta name="color-scheme" content="light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
-  <title>利用ガイド | テンチャク【畜産】</title>
-  <script src="oauth-return.js?v=livestock-order-api-0.2.11"></script>
-  <link rel="stylesheet" href="styles.css?v=livestock-order-api-0.2.11">
-  <script src="config.js?v=livestock-order-api-0.2.11" defer></script>
-  <script src="guide.js?v=livestock-order-api-0.2.11" defer></script>
+  <title>テンチャク【畜産】利用ガイド</title>
+  <script src="oauth-return.js?v=livestock-order-api-0.2.12"></script>
+  <link rel="stylesheet" href="mitsubachi.css?v=0.3.1">
+  <link rel="stylesheet" href="styles.css?v=livestock-order-api-0.2.12">
+  <script src="config.js?v=livestock-order-api-0.2.12" defer></script>
+  <script src="mitsubachi.js?v=0.3.1" defer></script>
+  <script src="guide.js?v=livestock-order-api-0.2.12" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body class="guide-page">
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <a class="brand" href="index.html" aria-label="発注画面へ戻る"><span class="brand-mark" aria-hidden="true">畜</span><span><strong>テンチャク【畜産】</strong></span></a>
+    <nav class="nav-fixed" aria-label="戻る・TOP"><a id="nav-back" class="nav-btn" href="index.html" title="ひとつ前の画面へ戻ります（発注画面から開いたときは、発注画面へ）" aria-label="ひとつ前に戻る">← <span class="nav-long">ひとつ前に</span>戻る</a><button id="nav-top" class="nav-btn" type="button" title="この利用ガイドのいちばん上へ" aria-label="TOP（いちばん上へ）">↑ TOP</button></nav>
     <div class="topbar-center"><span>操作で迷ったとき</span></div>
-    <div class="account-area"><a class="guide-button guide-return" href="index.html"><span aria-hidden="true">←</span>発注画面へ戻る</a></div>
   </header>
+  <div id="ver-note" class="ver-note" role="status" hidden><span id="ver-note-text"></span><button id="ver-note-reload" class="button button-primary" type="button">読み直す</button></div>
   <main class="guide-main">
     <p id="guide-status" class="guide-intro" role="status">ログインすると、利用ガイドを表示します。<a href="index.html">発注画面でログインする</a></p>
     <div id="guide-root" hidden>
@@ -31,7 +34,8 @@
         </div>
       </div>
     </div>
-    <p class="guide-support"><a href="index.html">発注画面へ戻る</a>　<span class="app-version">版 livestock-order-api-0.2.11</span></p>
+    <p class="guide-credit">生成物の作成にAIを利用しています。</p>
+    <p class="guide-support"><a href="index.html">発注画面へ戻る</a>　<span class="app-version">版 livestock-order-api-0.2.12</span></p>
   </main>
 </body>
 </html>
