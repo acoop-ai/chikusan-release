@@ -23,7 +23,7 @@
   // ---------------------------------------------------------------- 場面（play(絵の案, 次へ) → 止める関数）
   var SCENES = [
     { key: 'short', name: '短い待ち', when: '開くとき・ログインのあと・月を替えるときに 0.3 秒より長くかかったとき、真ん中に出ます。終わるとすぐ消えます。',
-      note: '見本では出したままにしています（ハチはずっと 8 の字に飛びます）。「↺ この場面をもう一度」で、0.3 秒たって出る所から見られます。',
+      note: '見本では出したままにしています（ハチは出るたびに 8 の字に飛ぶ・花の蜜を吸う・お昼寝・はちみつを運ぶ のどれか）。「↺ この場面をもう一度」で、0.3 秒たって出る所から見られます。',
       play: function (st) { App.showProgress(monthLabel() + 'を読み込んでいます…', { style: st }); return function () { App.hideProgress(); }; } },
     { key: 'long', name: '長い待ち（8 秒を超えた）', when: '8 秒を超えても終わらないとき、下の字が「時間がかかっています」に替わります。', slow: true, note: '',
       play: function (st) { App.showProgress(monthLabel() + 'を読み込んでいます…', { style: st }); return function () { App.hideProgress(); }; } },
@@ -43,7 +43,7 @@
       note: '見本なので、カードの釦を押すと次の場面へ進みます（いまの探す字は変えません）。',
       play: function (st, next) { var sg = stage(''); var box = el('div', 'order-content'); sg.appendChild(box); App.fillEmpty(box, 'search', { style: st, onAction: next, sample: { q: 'ぶたばら' } }); return function () { sg.remove(); }; } },
     { key: 'guide', name: '利用ガイドを開くとき', when: '右上の「? 利用ガイド」を開いて 0.3 秒より長くかかったとき、本文の場所の真ん中に出ます。', note: '',
-      play: function (st) { var sg = stage('is-guide'); var place = el('div', 'wait-place'); place.setAttribute('role', 'status'); sg.appendChild(place); var h = MB.wait(place, { text: GUIDE_TEXT, style: st }); return function () { h.end(); sg.remove(); }; } }
+      play: function (st) { var sg = stage('is-guide'); sg.setAttribute('role', 'status'); var h = MB.wait(sg, { text: GUIDE_TEXT, style: st }); return function () { h.end(); sg.remove(); }; } }   // 0.2.13: 真ん中に寄せる箱は部品が作る（ミツバチ 0.4.1）
   ];
   var STEPS = [];
   ['B', 'C'].forEach(function (st) { SCENES.forEach(function (sc) { STEPS.push({ st: st, sc: sc }); }); });

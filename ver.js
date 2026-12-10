@@ -1,1 +1,1 @@
-window.__chikusanVer&&window.__chikusanVer("0.2.12");
+window.__chikusanVer&&window.__chikusanVer("0.2.13");

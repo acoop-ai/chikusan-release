@@ -1,4 +1,4 @@
-// [畜産発注の写し] 元＝weather_pos_analysis/tools/report_base/search_norm.js（中身は書き直さない。tools/build_search.js で写す）
+// >>> search_norm 正の印 ad2bd1cd95ad・search-norm.js の写し（_共通\探す欄\search_norm.js から make_copies.py が書く・手で直さない） <<<
 // 探すときの字の直し方（すべての資料の標準・2026-10-14）。探す字と、探される字の両方を、同じ形に直してから比べる。
 //   使い方: SearchNorm.key(探される字) → 鍵（開いたときに1回だけ作って、持っておく）／SearchNorm.terms(打った字) → 探す語の並び／SearchNorm.hit(鍵, 語の並び) → 当たったか
 //           SearchNorm.locate(もとの字, 語の並び) → 当たった所の〔はじめ, おわり〕（もとの字の位置。見せるときだけ呼ぶ）／SearchNorm.load({yomi:{漢字の並び:'読み/読み'}, alias:[[語, 別の書き方…]], word:[かなの言葉…]})

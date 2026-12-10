@@ -1,10 +1,10 @@
 'use strict';
-// 利用ガイド（画面の版 livestock-order-api-0.2.12）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
+// 利用ガイド（画面の版 livestock-order-api-0.2.13）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
 //   形（全システム共通の型）: 上に役割のタブ（畜産BY・店舗・倉庫）・全体の流れの図1枚・左に目次（本文と連動）・右に本文。
 //   図は GAS が返す「箱と番号の丸」の構造のデータを、ここで DOM に描く。文字は全部 textContent（GAS の文字を HTML として入れない）。
 //   0.2.12（画面の側だけ＝窓口 getGuide_ は変えない・貼り直さない）: 待つ間は本文の場所の真ん中にハチ（共通の部品 mitsubachi.js の写し）・30 秒／つながらないは困り顔と「もう一度読み込む」・
 //   どのタブも、いちばん下に節「待つ間のハチの絵」（中身は公開の部品の説明だけ）・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
-const GUIDE_VER = '0.2.12'; // 画面の版（ver.js と比べる・app.js の SCREEN_VERSION と同じ）
+const GUIDE_VER = '0.2.13'; // 画面の版（ver.js と比べる・app.js の SCREEN_VERSION と同じ）
 
 const GUIDE_SESSION_KEY = 'livestock-order-session-v2';
 const GUIDE_GAS_URL = String((window.APP_CONFIG && window.APP_CONFIG.gasUrl) || '');
@@ -94,7 +94,7 @@ function beeSection() {
   sec.append(el('h3', 'guide-h', '待つ間のハチの絵'));
   const body = el('div', 'guide-body');
   const cards = el('ol', 'gbee-scenes');
-  [['F', '', '長い待ち', '開く・ログインのあと・月を替えるときに 0.3 秒より長くかかったとき。8 の字に飛びます。8 秒を超えると「時間がかかっています」'],
+  [['F', '', '長い待ち', '開く・ログインのあと・月を替えるときに 0.3 秒より長くかかったとき。出るたびに 8 の字に飛ぶ・花の蜜を吸う・お昼寝・はちみつを運ぶ のどれか。8 秒を超えると「時間がかかっています」'],
     ['F', 'sad', 'つながらない・30 秒', '通信が切れた・30 秒たっても返事が無いとき。「もう一度」で続きから（ログインし直さなくてよい・入れた数は消えません）'],
     ['3F', '', '空', 'その月の注文書がまだ無い・探して0件のとき。点線の箱の中に「読み込み直す」「探す字を消す」']].forEach((x, i) => {
     const li = el('li', 'gbee-scene'); li.append(el('span', 'gbee-n', String(i + 1)));
@@ -227,12 +227,12 @@ function readSessionToken() {
   try { const o = JSON.parse(localStorage.getItem(GUIDE_SESSION_KEY) || 'null'); return o && typeof o.t === 'string' && Date.now() < Number(o.e) ? o.t : ''; } catch { return ''; }
 }
 
-// ------------------------------------------------------------ 読み込み（0.2.12・待つ間はハチ）: 本文の場所の真ん中に、8 の字に飛ぶハチと「利用ガイドを読み込んでいます…」（0.3 秒たってから）。
+// ------------------------------------------------------------ 読み込み（0.2.12・待つ間はハチ）: 本文の場所の真ん中に、ハチ（動きは部品が出るたびに選ぶ）と「利用ガイドを読み込んでいます…」（0.3 秒たってから）。
 //   8 秒で「時間がかかっています」・30 秒で待つのをやめて、困り顔のハチと理由と「もう一度読み込む」（通信の失敗・窓口の混雑も同じ）。
 //   札が無い・断られた（ログインし直す＝人がすること）は、前と同じ字（ハチなし）。部品が読めない端末は前と同じ回る印と字
 const GUIDE_WAIT_TEXT = '利用ガイドを読み込んでいます…';
 const GUIDE_NET = { timeout: '30 秒たっても返事がありません。通信を確かめて、もう一度お試しください。', offline: '通信できませんでした。電波の良い所で、もう一度お試しください。', busy: '窓口が混み合っています。少し待ってから、もう一度お試しください。' };
-function guidePlace() { const status = document.getElementById('guide-status'); status.hidden = false; status.classList.remove('is-loading'); status.classList.add('is-wait'); status.replaceChildren(); const p = el('div', 'wait-place'); status.append(p); return p; }
+function guidePlace() { const status = document.getElementById('guide-status'); status.hidden = false; status.classList.remove('is-loading'); status.classList.add('is-wait'); status.replaceChildren(); return status; } // 0.2.13: 真ん中に寄せる箱は部品が作る（ミツバチ 0.4.1）
 function guideRetry(text) {
   const status = document.getElementById('guide-status'); const MB = window.Mitsubachi;
   if (!MB) {

@@ -1,5 +1,5 @@
-/* >>> mitsubachi 0.3.1・正の印 90ba258c78c4・mitsubachi.css の写し（_共通\ミツバチ から make_copies.py が書く・手で直さない） <<< */
-/* ミツバチの共通部品の見た目 0.3.1（段0・2026-11-24／0.3.0＝待ちのハチが 8 の字に飛ぶ・0.3.1＝8 の字で奥へ行って手前へ戻る・2026-11-25）— 正はこのファイル（Desktop\ClaudeCode\_共通\ミツバチ\mitsubachi.css）。写しは make_copies.py が作る・手で直さない。
+/* >>> mitsubachi 0.4.1・正の印 685f1eace177・mitsubachi.css の写し（_共通\ミツバチ から make_copies.py が書く・手で直さない） <<< */
+/* ミツバチの共通部品の見た目 0.4.1（段0・2026-11-24／0.3.0＝待ちのハチが 8 の字に飛ぶ・0.3.1＝8 の字で奥へ行って手前へ戻る・2026-11-25／0.3.2＝置き場 .mb-place・2026-12-03／0.3.3＝見た目は 0.3.2 と同じ・版だけ js にそろえる・2026-12-06／0.4.0＝待ちの動き 4 つ .mb-act・2026-12-09／0.4.1＝見た目は 0.4.0 と同じ・版だけ js にそろえる・2026-12-09）— 正はこのファイル（Desktop\ClaudeCode\_共通\ミツバチ\mitsubachi.css）。写しは make_copies.py が作る・手で直さない。
    色は画面（ホスト）の言葉を借りる: --mb-surface・--mb-ink・--mb-muted・--mb-line・--mb-btn-bg・--mb-btn-ink・--mb-btn-edge。無ければ下の既定（はちみつの黄）。
    蜂の絵の色（はちみつの黄・こげ茶の線）は全システムで同じ。字体は画面の物（外から読む字体は使わない）。 */
 .mb-wait, .mb-err, .mb-empty, .mb-done, .mb-pick {
@@ -13,6 +13,17 @@
 .mb-s64 { width: 64px; height: 64px; } .mb-s96 { width: 96px; height: 96px; } .mb-s128 { width: 128px; height: 128px; }
 /* 濃い色の帯の上では、クリーム色の丸を敷く（線の色が地に沈まない） */
 .mb-halo { border-radius: 50%; background: #fff6dc; box-shadow: 0 0 0 2px rgba(255, 246, 220, .6); padding: 2px; box-sizing: content-box; }
+
+/* ---------- 置き場（0.3.2）: 待ち・エラーのカードを、置いた場所の真ん中に寄せる箱（mitsubachi.js が作って消す） ----------
+   幅は置いた場所（host）いっぱい。高さは host に高さがあれば host いっぱい・無ければ --mb-place-min（既定 280px）。
+   画面ぜんたいの待ちを本文の場所に出すなど、もっと高い所は、host（か、その上の箱）に --mb-place-min を書く（例: min(60vh, 520px)）。
+   幕（position: fixed で中身を真ん中に寄せる覆い）の中では形を持たない（.mb-place-layer）＝幕のカードの見た目のまま。カードが外れた箱は見えない（:empty） */
+.mb-place { display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex: 1 1 auto; width: 100%; height: 100%;
+  min-height: var(--mb-place-min, 280px); padding: 16px; }
+.mb-place-layer { display: contents; }
+.mb-place:empty { display: none; }
+.mb-place:not(.mb-place-layer) > .mb-wait, .mb-place:not(.mb-place-layer) > .mb-err { text-align: left; background: var(--mb-s); border: 1px solid var(--mb-l);
+  border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, .08); max-width: min(560px, 100%); box-sizing: border-box; }
 
 /* ---------- 待ち（字が先・蜂は横に添える） ---------- */
 .mb-wait { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; }
@@ -36,6 +47,35 @@
 .mb-loop .mb-cell svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .mb-loop .mb-r0 { top: 16px; } .mb-loop .mb-r1 { top: 96px; } .mb-loop .mb-r2 { top: 176px; }
 .mb-loop .mb-k0 { left: 16px; } .mb-loop .mb-k1 { left: 96px; }
+/* 待ちの動き（0.4.0）: 花で蜜を吸う・お昼寝・はちみつを運ぶ。飛ぶ所は 8 の字と同じ 136×90（カードの大きさを変えない）。
+   ハチ（48px）は窓（80px）から羽の角度の1枚だけ見せ、mitsubachi.js が transform と opacity だけを動かす。花・葉・ハート・Z・鼻ちょうちんは部品の中の決まった絵 */
+.mb-act { width: 136px; height: 90px; }
+.mb-act .mb-fly { position: absolute; width: 48px; height: 48px; will-change: transform; }
+.mb-act .mb-win { position: absolute; left: -16px; top: -16px; width: 80px; height: 80px; overflow: hidden; }
+.mb-act .mb-cols { position: absolute; left: 0; top: 0; width: 160px; height: 80px; will-change: transform; }
+.mb-act .mb-cell { position: absolute; top: 16px; width: 48px; height: 48px; }
+.mb-act .mb-k0 { left: 16px; } .mb-act .mb-k1 { left: 96px; }
+.mb-act .mb-cell svg, .mb-prop svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.mb-prop { position: absolute; display: block; }
+/* 花で蜜を吸う: 3 種の花（左・真ん中・右。茎の長さで高さをずらす）。ハチは花の真ん中に口を寄せて停まり、そっとキスする。ハートはキスした所から上がる */
+.mb-act-nectar .mb-fl1 { left: 10px; top: 40px; width: 40px; height: 50px; }
+.mb-act-nectar .mb-fl2 { left: 52px; top: 30px; width: 40px; height: 60px; }
+.mb-act-nectar .mb-fl3 { left: 94px; top: 44px; width: 40px; height: 46px; }
+.mb-act-nectar .mb-fly { left: 44px; top: 21px; transform-origin: 24px 24px; }
+.mb-act-nectar .mb-heart { left: 23px; top: 43px; width: 14px; height: 14px; opacity: 0; will-change: transform, opacity; }
+/* お昼寝: 葉の上で 3 匹が寄り添う（左右の 2 匹は真ん中へ寄りかかる）。鼻ちょうちんは真ん中のハチの口の右・Z は右のハチの頭の上から上がる */
+.mb-act-nap .mb-leaf { left: 8px; top: 62px; width: 120px; height: 26px; }
+.mb-act-nap .mb-nb { position: absolute; top: 30px; width: 48px; height: 48px; transform-origin: 24px 45px; }
+.mb-act-nap .mb-nb1 { left: 15px; transform: rotate(10deg) scale(.9); }
+.mb-act-nap .mb-nb2 { left: 73px; transform: rotate(-10deg) scale(.9); }
+.mb-act-nap .mb-nb3 { left: 44px; transform: scale(.9); }
+.mb-act-nap .mb-fly { left: 0; top: 0; transform-origin: 24px 45px; }
+.mb-act-nap .mb-bubble { left: 28px; top: 19px; width: 15px; height: 15px; transform-origin: 1px 8px; will-change: transform, opacity; }
+.mb-act-nap .mb-z { left: 96px; top: 26px; width: 10px; height: 10px; opacity: 0; will-change: transform, opacity; }
+.mb-act-nap .mb-z2 { width: 12px; height: 12px; }
+/* はちみつを運ぶ: つぼを抱えて左から右へ。蜜のしずくはつぼの下から落ちる（つぶれるのは下を軸に）。拾う小さいハチは同じ所から動かす */
+.mb-act-carry .mb-fly { left: 44px; top: 8px; transform-origin: 24px 24px; }
+.mb-act-carry .mb-drop { left: 63px; top: 50px; width: 10px; height: 12px; opacity: 0; transform-origin: 50% 100%; will-change: transform, opacity; }
 .mb-rest { display: none; position: absolute; left: 4px; top: 6px; width: 56px; height: 56px; }
 .mb-rest svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .mb-wtxt { display: grid; gap: 2px; min-width: 12em; max-width: 30em; }
@@ -44,7 +84,8 @@
 .mb-slow .mb-sub { color: var(--mb-i); font-weight: 700; }
 /* 動きなし（端末の「動きを減らす」・setMotion(false)）: 止めた正面の1枚・影は出さない（飛ぶ所は 0.2.0 と同じ 64×74 に縮める） */
 .mb-still .mb-shadow, .mb-noanim .mb-shadow { display: none; }
-.mb-still .mb-loop, .mb-noanim .mb-loop { width: 64px; height: 74px; }
+.mb-still .mb-loop, .mb-noanim .mb-loop, .mb-still .mb-act, .mb-noanim .mb-act { width: 64px; height: 74px; }
+.mb-still .mb-act .mb-fly, .mb-noanim .mb-act .mb-fly, .mb-still .mb-act .mb-prop, .mb-noanim .mb-act .mb-prop, .mb-still .mb-act .mb-nb, .mb-noanim .mb-act .mb-nb { display: none; }
 .mb-still .mb-loop .mb-fly, .mb-noanim .mb-loop .mb-fly { display: none; }
 .mb-still .mb-rest, .mb-noanim .mb-rest { display: block; }
 .mb-still .mb-f1, .mb-noanim .mb-f1 { opacity: 0; }

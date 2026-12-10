@@ -1,17 +1,23 @@
-/* >>> mitsubachi 0.3.1・正の印 90ba258c78c4・mitsubachi.js の写し（_共通\ミツバチ から make_copies.py が書く・手で直さない） <<< */
-/* ミツバチの共通部品 0.3.1（段0・2026-11-24／0.3.0＝待ちのハチが 8 の字に飛ぶ・0.3.1＝8 の字で奥へ行って手前へ戻る・2026-11-25）— 正はこのファイル（Desktop\ClaudeCode\_共通\ミツバチ\mitsubachi.js）
+/* >>> mitsubachi 0.4.1・正の印 685f1eace177・mitsubachi.js の写し（_共通\ミツバチ から make_copies.py が書く・手で直さない） <<< */
+/* ミツバチの共通部品 0.4.1（段0・2026-11-24／0.3.0＝待ちのハチが 8 の字に飛ぶ・0.3.1＝8 の字で奥へ行って手前へ戻る・2026-11-25／0.3.2＝待ち・エラーのカードを置いた場所の真ん中に・2026-12-03／0.3.3＝幕の中の窓の送る本文も真ん中に・2026-12-06／0.4.0＝待ちの動きを 4 つに・出るたびにランダム・2026-12-09／0.4.1＝出る割合 8 の字 50・花の蜜 20・はちみつ運び 20・お昼寝 10％・2026-12-09）— 正はこのファイル（Desktop\ClaudeCode\_共通\ミツバチ\mitsubachi.js）
    - 各システムは版を作るときに make_copies.py で写す（手で直さない・動いている最中に読みに行かない）。写しが正と同じかは check_copies.py で数える。
    - 絵は2案だけ: B もふはち（既定）・C むぎわらはち。使う人が選ぶ（setStyle・ブラウザに覚える。覚えられない端末でも B で動く）。
    - 画像ファイル・外の読み込みなし（通信が切れても絵は崩れない）。絵は部品の中で SVG の字を組む。外から来た値は絵に入れない（案・角度・大きさは決まった物だけ受ける）。
    - 字（案内の文）は textContent で入れる（HTML として働かない）。見た目は mitsubachi.css。style の属性を書かない（CSP の style-src 'self' の画面でも動く）。
    - 動きは Web Animations（transform と opacity だけ）。端末の「動きを減らす」・setMotion(false) のときは止めた絵（動きを作らない）。
-   - 待ちのハチは、横長の 8 の字（ミツバチの 8 の字ダンスの形）を 1 周 3.6 秒で飛ぶ。進む方へ向き（左へ進むときは左右を返す）、羽ばたきは2枚の絵の切り替え（0.3.0）。
+   - 8 の字の動きは、横長の 8 の字（ミツバチの 8 の字ダンスの形）を 1 周 3.6 秒で飛ぶ。進む方へ向き（左へ進むときは左右を返す）、羽ばたきは2枚の絵の切り替え（0.3.0）。
      0.3.1: モックと同じく、右の輪で奥へ行き（小さく・少し淡く・影は小さく奥へ）、左の輪で手前へ戻る（大きく・はっきり・影は大きく手前へ）。大きさ 0.70〜1.15 倍。
+     0.4.0（2026-12-09 PO「花に停まって蜜を吸うとか お昼寝するとか」）: 待ちの動きは 8 の字・花で蜜を吸う・お昼寝・はちみつを運ぶ の 4 つ。カードが出るたびに1つをランダムに選ぶ（覚えない・出る割合は次の行の 0.4.1）。
+     0.4.1（2026-12-09 PO「５０％の確率で八の字　２０％の確率で花かはちみつ運び　１０％の確率で寝ている感じ」）: 出る割合を 8 の字 50・花の蜜 20・はちみつ運び 20・お昼寝 10％に（毎回それぞれ別に引く＝前と同じ動きも続いて出る）。
+       同じ日の PO の直し: 蜜は 3 種の花（ピンク・赤いチューリップ・青）を順に回る・お昼寝は 3 匹が寄り添う・運ぶ途中ではちみつをこぼし、小さいハチが拾って追いかける。
+       動かすのは transform と opacity だけ（Web Animations の決まった点の並び。毎コマ台本で動かさない）・動きは 6 つまで・飛ぶ所の大きさは同じ（136×90）。選んだ絵（もふ／むぎわら）はどの動きにも効く。
    - 待ちは delay（既定 0.3 秒）までに終われば何も作らない＝速い操作には一切の重さが乗らない。
+   - 置き場（0.3.2）: 待ち・エラーのカードは、置いた場所の真ん中に寄せる箱（.mb-place）の中に置く（既定 place: 'center'）。行の中の札は place: 'inline'。
+     前は各システムが置き場を作っていて、入れるたびに当て忘れ、左上に出た（番号表 0.2.8・部門損益 12-01a）。
    - 質感のフィルタ・鉛筆の線は既定で外す（重さを測って決めた: 提案書 V1「6 速さと守り」）。 */
 (function (G) {
   'use strict';
-  var VERSION = '0.3.1';
+  var VERSION = '0.4.1';
   var CHEEK = '#F08A78', DARK = '#2A170A';
   var own = function (o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); };
   var STYLES = {
@@ -141,10 +147,11 @@
     if (S.mouth === 'w') return ln('M' + f(x - 3 * sq) + ' ' + f(y) + 'Q' + f(x - 1.5 * sq) + ' ' + f(y + 2.8) + ' ' + f(x) + ' ' + f(y + .4) + 'Q' + f(x + 1.5 * sq) + ' ' + f(y + 2.8) + ' ' + f(x + 3 * sq) + ' ' + f(y), S.mouthW || 1.4, DARK);
     return ln('M' + f(x - 2.8 * sq) + ' ' + f(y) + 'Q' + f(x) + ' ' + f(y + 3.8) + ' ' + f(x + 2.8 * sq) + ' ' + f(y), 1.6, DARK);
   }
-  function face(F, sad) {
-    var s = '';
+  function face(F, mood) {
+    var s = '', sad = mood === 'sad';
     F.c.forEach(function (c) { s += cheek(c[0], c[1]); });
     F.e.forEach(function (e) {
+      if (mood === 'sleep') { s += ln('M' + f(e[0] - 3.4 * e[2]) + ' ' + f(e[1] - .6) + 'Q' + f(e[0]) + ' ' + f(e[1] + 3) + ' ' + f(e[0] + 3.4 * e[2]) + ' ' + f(e[1] - .6), 1.7, DARK); return; }   // 閉じた目（お昼寝・0.4.0）
       s += eye(e[0], e[1], e[2]);
       if (sad) { var L = e[0] < F.m[0]; s += ln(L ? 'M' + f(e[0] - 4) + ' ' + f(e[1] - 6.4) + 'L' + f(e[0] + 3) + ' ' + f(e[1] - 8.6) : 'M' + f(e[0] + 4) + ' ' + f(e[1] - 6.4) + 'L' + f(e[0] - 3) + ' ' + f(e[1] - 8.6), 1.5, DARK); }
     });
@@ -178,7 +185,19 @@
       wf: [['l', [17, 38, 7.8, 14, -28], 34, 54, .8], ['r', [63, 36, 6.2, 11.5, 26], 48, 52, .72]], hr: 5 }
   };
   var VIEWS = ['S', '3F', 'F', '3B', 'B'];
-  function compose(view, sad) {
+  /* はちみつのつぼ（運ぶ動き・0.4.0）。体の前に抱える＝体のあと・腕の前に描く */
+  function pot(b) {
+    var x = b[0], y = b[1] + 6, lw = f(S.lw * .85);
+    return '<path d="M' + f(x - 10) + ' ' + f(y - 9) + 'Q' + f(x - 16.5) + ' ' + f(y - 2) + ' ' + f(x - 14.5) + ' ' + f(y + 6) + 'Q' + f(x - 12) + ' ' + f(y + 13) + ' ' + x + ' ' + f(y + 13) +
+        'Q' + f(x + 12) + ' ' + f(y + 13) + ' ' + f(x + 14.5) + ' ' + f(y + 6) + 'Q' + f(x + 16.5) + ' ' + f(y - 2) + ' ' + f(x + 10) + ' ' + f(y - 9) + 'Z" fill="#D88A3C" stroke="' + S.line + '" stroke-width="' + lw + '" stroke-linejoin="round"/>' +
+      el(x - 8, y + 1.5, 2.2, 4.8, '#fff', ' fill-opacity=".35"') +
+      '<polygon points="' + hexPts(x + 2, y + 3, 4.4) + '" fill="#F7C548" stroke="' + S.line + '" stroke-width=".9" stroke-linejoin="round"/>' +
+      el(x, y - 9, 11.5, 3.1, '#B9692A', ' stroke="' + S.line + '" stroke-width="' + lw + '"') +
+      el(x, y - 9.5, 8.6, 1.9, '#F7C548') +
+      '<path d="M' + f(x - 7) + ' ' + f(y - 8.4) + 'q-.7 6 1.8 6.4q2 .2 1.6-5.6z" fill="#F7C548" stroke="#C98A06" stroke-width=".6"/>';
+  }
+  function compose(view, mood, prop) {
+    var sad = mood === 'sad';
     var P = POSE[view], H = { x: P.h[0], y: P.h[1], rx: P.h[2], ry: P.h[3] };
     var bod = P.side ? bodyS(P.side) : bodyF(P.b), hd = head(H), an = ants(view, H), ht = S.hat ? hat(H, P.hr) : '', nk = neck(P.n);
     if (P.back) {
@@ -186,7 +205,7 @@
         ln('M' + f(H.x - 14) + ' ' + f(H.y - 3) + 'Q' + f(H.x) + ' ' + f(H.y - 11) + ' ' + f(H.x + 14) + ' ' + f(H.y - 3), 1.4, null, ' stroke-opacity=".3"');
       return hd + fur + ht + an + bod + nk + wg(P.wf);
     }
-    return wg(P.wb) + bod + (P.arms ? arms(P.b) : '') + wg(P.wm) + nk + hd + face(P.face, sad) + ht + an +
+    return wg(P.wb) + bod + (prop === 'pot' && P.b ? pot(P.b) : '') + (P.arms ? arms(P.b) : '') + wg(P.wm) + nk + hd + face(P.face, mood) + ht + an +
       (sad ? '<path d="M' + f(H.x + 22) + ' ' + f(H.y - 17) + 'q-3.4 5 0 7.4q3.4-2.4 0-7.4z" fill="#8BD3F5" fill-opacity=".85"/>' : '');
   }
   /* 質感（にじみ・紙の粒）＝モックの見た目。重いので既定は「なし」（tex:true のときだけ） */
@@ -221,7 +240,7 @@
       (tex ? filt() : '') + '</defs>';
   }
   function styleKey(k) { return own(STYLES, k) ? k : getStyle(); }
-  /* 1つの角度の絵（SVG の字）。o: {style:'B'|'C', mood:'sad', wing:0|1, small:true, tex:true, flat:false}。id は絵ごとに変える（同じ id の絵を並べても色が混ざらない） */
+  /* 1つの角度の絵（SVG の字）。o: {style:'B'|'C', mood:'sad'|'sleep', prop:'pot', wing:0|1, small:true, tex:true, flat:false}。id は絵ごとに変える（同じ id の絵を並べても色が混ざらない） */
   function svg(view, o) {
     o = o || {};
     if (!own(POSE, view)) view = 'F';   /* 決まった角度だけ（外から来た値を絵に入れない） */
@@ -232,7 +251,7 @@
     FLAT = o.flat == null ? DEF.flat : !!o.flat;
     var tex = o.tex == null ? DEF.tex : !!o.tex;
     WING = o.wing ? 1 : 0;
-    var inner = compose(view, o.mood === 'sad');
+    var inner = compose(view, o.mood === 'sad' || o.mood === 'sleep' ? o.mood : '', o.prop === 'pot' ? 'pot' : '');   /* 決まった値だけ */
     return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-mb-style="' + key + '">' + defs(tex) +
       (tex ? '<g filter="' + u('P') + '">' + inner + '</g>' : inner) + '</svg>';
   }
@@ -284,14 +303,39 @@
   }
   function inLive(host) { for (var n = host; n && n.getAttribute; n = n.parentNode) if (n.getAttribute('aria-live') || n.getAttribute('role') === 'status' || n.getAttribute('role') === 'alert') return true; return false; }
 
+  /* 置き場（0.3.2・2026-12-03）: 待ち・エラーのカードを、置いた場所（host）の真ん中に寄せる箱。
+     前は各システムが自分で作っていて（番号表の .wait-place・部門損益の placeIn_）、入れるたびに当て忘れ、左上に出た（2026-11-25・2026-12-02 PO「真ん中ではなく左上に寄ってでますね」）。
+     place: 'center'（既定）＝host の中に箱（.mb-place）を作り、その真ん中にカードを置く。箱はカードを出す時に作り（すぐ終わる待ちでは何も作らない）、end() で消す。
+       箱の大きさは mitsubachi.css（幅は host いっぱい・高さは host の高さ、無ければ --mb-place-min＝既定 280px）。
+       幕（position: fixed で中身を真ん中に寄せる覆い）の中では、幕がもう真ん中に寄せているので、箱は形を持たない（.mb-place-layer＝display: contents・0.3.1 と同じ見え方）。
+       0.3.3: 幕の中の窓の、送る本文の枠（overflow: auto・scroll）の中は幕と見なさない＝箱を作る。幕が寄せるのは窓だけで、本文の中は寄せない（2026-12-06 役員資料 0.4.7 の利用ガイドで左上に出た・PO「また利用ガイドのハチが左上に」）。
+     place: 'inline'＝行の中の札（段の頭など）。箱を作らず host にそのまま置く（0.3.1 と同じ）。決まった2つの値だけ受ける（ほかの値は center） */
+  function inLayer(host) {
+    if (typeof G.getComputedStyle !== 'function') return false;
+    for (var n = host; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentNode) {
+      var cs = G.getComputedStyle(n);
+      if (!cs) continue;
+      if (cs.position === 'fixed') return cs.alignItems === 'center';   // いちばん近い固定の箱が、中身を真ん中に寄せる幕か（固定の本文の枠なら、箱を作る）
+      if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') return false;   // 幕より手前に送る本文の枠＝幕の中の窓の本文（0.3.3）
+    }
+    return false;
+  }
+  function placeIn(host, o) {
+    if (o.place === 'inline') return host;
+    var p = E('div', 'mb-place' + (inLayer(host) ? ' mb-place-layer' : ''));
+    host.appendChild(p);
+    return p;
+  }
+
   /* 待ち（画面ぜんたいが待つ幕の中のカード）。字が先・蜂は横に添える。
      delay（既定 300ms）までに end() されたら、何も作らない。slowMs（既定 8 秒）で sub に「時間がかかっています」。
      30 秒で止めて理由と「もう一度」を出すのは、呼ぶ側（通信を打ち切る側）が error() で出す。
-     o: {text, sub, delay, slowMs, slowText, onShown(box), comb:true（本当の進み具合があるときだけ）, style:'B'|'C'（この1枚だけ案を決める・見本など。省けば選んだ案）}
-     返す値 h: end()・stage(字)＝段の字を替えて 8 秒を数え直す・progress(0〜1)・built（作ったか） */
+     o: {text, sub, delay, slowMs, slowText, onShown(box), comb:true（本当の進み具合があるときだけ）, style:'B'|'C'（この1枚だけ案を決める・見本など。省けば選んだ案）,
+        place:'center'（既定・置いた場所の真ん中）|'inline'（行の中の札）, act:'loop'|'nectar'|'nap'|'carry'（動きを決める・見本と試験だけ。省けばランダム）}
+     返す値 h: end()＝カードと置き場の箱を消す・stage(字)＝段の字を替えて 8 秒を数え直す・progress(0〜1)・built（作ったか）・act（出した動き） */
   function wait(host, o) {
     o = o || {};
-    var h = { ended: false, built: false, box: null, anims: [], timers: [], start: null, still: null, style: own(STYLES, o.style) ? o.style : null };
+    var h = { ended: false, built: false, box: null, place: null, anims: [], timers: [], start: null, still: null, act: null, style: own(STYLES, o.style) ? o.style : null };
     var delay = o.delay == null ? 300 : Math.max(0, +o.delay || 0);
     var slowMs = o.slowMs == null ? 8000 : +o.slowMs;
     function slowLater() {
@@ -301,11 +345,12 @@
       if (h.ended) return;
       var box = h.box = E('div', 'mb-wait' + (o.comb ? ' mb-wait-comb' : ''));
       if (!inLive(host)) { box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); }
-      if (o.comb) buildComb(box, h); else buildHover(box, h);
+      if (o.comb) buildComb(box, h); else { h.act = pickAct(o.act); ACTS[h.act].build(box, h); }   // 動きは出す時に選ぶ（すぐ終わる待ちでは選ばない）
       var tx = box.appendChild(E('div', 'mb-wtxt'));
       h.cap = tx.appendChild(E('div', 'mb-cap', o.text || '読み込んでいます…'));
       h.sub = tx.appendChild(E('div', 'mb-sub', o.sub || ''));
-      host.appendChild(box);
+      h.place = placeIn(host, o);
+      h.place.appendChild(box);
       h.built = true;
       h.motion(motionOn());
       live.push(h);
@@ -331,6 +376,7 @@
       h.ended = true; h.timers.forEach(clearTimeout); h.timers = [];
       h.anims.forEach(function (a) { try { a.cancel(); } catch (e) { } }); h.anims = [];
       if (h.box && h.box.parentNode) h.box.parentNode.removeChild(h.box);
+      if (h.place && h.place !== host && h.place.parentNode) h.place.parentNode.removeChild(h.place);   // 置き場の箱も消す（空の場所を残さない）
       forget(h);
     };
     if (delay > 0) h.timers.push(setTimeout(build, delay)); else build();
@@ -407,6 +453,181 @@
       return [fly.animate(fr.fly, loop), sh.animate(fr.shadow, loop), rows.animate(fr.view, loop), cols.animate(fr.flap, { duration: 160, iterations: Infinity })];
     };
   }
+
+  /* ---------- 待ちの動き（0.4.0・2026-12-09 PO「花に停まって蜜を吸うとか お昼寝するとか」） ----------
+     8 の字のほかに 3 つ: 花で蜜を吸う（3 種の花を順に回る）・お昼寝（3 匹が寄り添う）・はちみつを運ぶ（こぼした蜜を小さいハチが拾う）。
+     カードが出るたびに1つを、決めた割合で選ぶ（0.4.1: 8 の字 50・花の蜜 20・はちみつ運び 20・お昼寝 10％）。
+     作りは 8 の字と同じ: 絵は使う時に1回だけ組み、外側の箱の transform と opacity だけを、決まった点の並び（Web Animations）で動かす。動きは 6 つまで。
+     羽ばたきは、羽の角度ちがいの2枚を横に並べた版を窓からずらす（8 の字と同じ）。花・葉・ハート・Z・鼻ちょうちん・蜜のしずくは部品の中の決まった絵（prop）。 */
+  var STEM = '#5E9A4A', LEAF = '#86C46A', LEAF_L = '#4E7F3A';
+  function leafPath(d) { return '<path d="' + d + '" fill="' + LEAF + '" stroke="' + LEAF_L + '" stroke-width="1" stroke-linejoin="round"/>'; }
+  function stem(d) { return '<path d="' + d + '" fill="none" stroke="' + STEM + '" stroke-width="2.2" stroke-linecap="round"/>'; }
+  var PROPS = {
+    /* 3 種の花（蜜を吸う）: 幅 40・花の頭はどれも真ん中が (20,17)・半径 16 ほど。茎の長さを変えて高さをずらす */
+    flowerPink: ['0 0 40 50', function () {
+      var s = stem('M20 26Q22.5 40 19 50') + leafPath('M21 39Q27 31 36 33Q30 42 21 39Z');
+      for (var k = 0; k < 6; k++) s += '<ellipse cx="20" cy="8.6" rx="6.2" ry="8.4" fill="#FFB8C9" stroke="#D27C93" stroke-width="1.1" transform="rotate(' + (k * 60 + 30) + ' 20 17)"/>';
+      return s + '<circle cx="20" cy="17" r="6.2" fill="#F5B83C" stroke="#B0761A" stroke-width="1.1"/>' +
+        '<circle cx="18" cy="15.6" r="1" fill="#B0761A" fill-opacity=".55"/><circle cx="21.8" cy="17.8" r="1" fill="#B0761A" fill-opacity=".55"/><circle cx="18.6" cy="19.4" r="1" fill="#B0761A" fill-opacity=".55"/>';
+    }],
+    tulip: ['0 0 40 60', function () {
+      return stem('M20 27Q19 46 21 60') + leafPath('M20.4 56Q10 49 7.5 34Q17.5 40 20.4 56Z') + leafPath('M20.8 51Q31.5 44 34 31Q24 38 20.8 51Z') +
+        '<path d="M8 7Q6.4 23.5 20 28Q33.6 23.5 32 7L26 12.5L20 3.5L14 12.5Z" fill="#F47C7C" stroke="#B8474F" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<path d="M14 12.5Q16 22 20 26Q24 22 26 12.5" fill="none" stroke="#B8474F" stroke-width="1" stroke-opacity=".6" stroke-linecap="round"/>' +
+        '<ellipse cx="13" cy="15" rx="2" ry="4.4" fill="#fff" fill-opacity=".4"/>';
+    }],
+    flowerBlue: ['0 0 40 46', function () {
+      var s = stem('M20 25Q18.4 36 21 46') + leafPath('M19.4 37Q13 30 5 32.5Q10.6 40.6 19.4 37Z');
+      for (var k = 0; k < 5; k++) { var a = (-90 + 72 * k) * Math.PI / 180; s += '<circle cx="' + f(20 + 8.2 * Math.cos(a)) + '" cy="' + f(17 + 8.2 * Math.sin(a)) + '" r="7.2" fill="#A9CBF7" stroke="#5A84C4" stroke-width="1.1"/>'; }
+      return s + '<circle cx="20" cy="17" r="4.8" fill="#FFE07A" stroke="#C49A1E" stroke-width="1.1"/>';
+    }],
+    /* お昼寝の葉（3 匹が乗る幅） */
+    leaf: ['0 0 120 26', function () {
+      return '<path d="M5 15Q52 -3 115 11Q66 30 5 15Z" fill="#8CC66E" stroke="' + LEAF_L + '" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<path d="M10 15Q58 8 108 11.5" fill="none" stroke="' + STEM + '" stroke-width="1.1" stroke-linecap="round"/>' +
+        '<path d="M36 13.5L44 8.5M62 11.5L71 6.5M86 11L94 6.5M40 13.6L47 18.6M66 12L74 17.5" fill="none" stroke="' + STEM + '" stroke-width=".9" stroke-linecap="round" stroke-opacity=".7"/>' +
+        '<path d="M5 15q-4 2-2.6 6" fill="none" stroke="' + STEM + '" stroke-width="1.6" stroke-linecap="round"/>';
+    }],
+    /* こぼれた蜜のしずく（運ぶ） */
+    drop: ['0 0 10 12', function () {
+      return '<path d="M5 .8Q9 6.4 9 8.2A4 4 0 0 1 1 8.2Q1 6.4 5 .8Z" fill="#F7C548" stroke="#C98A06" stroke-width=".8" stroke-linejoin="round"/>' +
+        '<ellipse cx="3.6" cy="7.6" rx=".9" ry="1.5" fill="#fff" fill-opacity=".7"/>';
+    }],
+    heart: ['0 0 12 12', function () { return '<path d="' + heart(6, 6.6, 3.4) + '" fill="' + CHEEK + '" stroke="#B9574A" stroke-width=".8"/>'; }],
+    zz: ['0 0 10 10', function () { return '<path d="M1.6 1.6H8.4L1.6 8.4H8.4" fill="none" stroke="#5D6AA0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'; }],
+    bubble: ['0 0 12 12', function () { return '<circle cx="6" cy="6" r="5.2" fill="#BFE6FA" fill-opacity=".8" stroke="#5E9CC2" stroke-width=".8"/><circle cx="4.2" cy="4.1" r="1.4" fill="#fff" fill-opacity=".95"/>'; }]
+  };
+  /* 決まった絵（花など）の SVG の字。決まった名前だけ受ける（外から来た値を絵に入れない） */
+  function prop(k) { return own(PROPS, k) ? '<svg viewBox="' + PROPS[k][0] + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + PROPS[k][1]() + '</svg>' : ''; }
+  var STEP = 'steps(1,end)', EASE = 'ease-in-out';
+  /* 羽ばたきに休みを入れる（花に停まっている間は羽を休める）: 1 周 ms のうち、rests の間（[始め, 終わり] の並び）は羽を下げたまま。点の並びは1回だけ作る */
+  function flapRest(ms, beat, rests) {
+    var kf = [], n = Math.round(ms / beat);
+    for (var i = 0; i < n; i++) {
+      var t = i / n, up = !rests.some(function (r) { return t >= r[0] && t < r[1]; }) && i % 2 === 1;
+      kf.push({ offset: +t.toFixed(5), transform: up ? 'translateX(-80px)' : 'translateX(0px)', easing: STEP });
+    }
+    kf.push({ offset: 1, transform: 'translateX(0px)' });
+    return kf;
+  }
+  /* 点の並び: [位置, x, y, 角度, 横の倍率, 縦の倍率, 淡さ, 次の点までの進み方]（倍率・淡さ・進み方は省ける。横の倍率が負＝左右を返す） */
+  function tf(p) { var sx = p[4] == null ? 1 : p[4], sy = p[5] == null ? sx : p[5]; return 'translate(' + p[1] + 'px,' + p[2] + 'px) rotate(' + p[3] + 'deg) scale(' + sx + ',' + sy + ')'; }
+  function kfs(list) { return list.map(function (p) { var k = { offset: p[0], transform: tf(p), easing: p[7] || EASE }; if (p[6] != null) k.opacity = p[6]; return k; }); }
+  var NECTAR_MS = 9600, NAP_MS = 3200, CARRY_MS = 8000;
+  /* 花にそっとキスする（停まる所 x,y・dir＝1 右向き／−1 左向き）: s から少しだけ顔を寄せ（8 度）、そのまま止まり、もとへ戻る＝s〜s+.11 の点 */
+  function kissAt(s, x, y, dir, A) { var sx = dir * A; return [[s, x, y, 0, sx, A], [s + .03, x + dir, y + 1, 8 * dir, sx, A], [s + .09, x + dir, y + 1, 8 * dir, sx, A], [s + .11, x, y, 0, sx, A]]; }
+  /* キスした所から小さなハートがふわりと上がる（d＝1 つめの花のキスの所からのずれ・dir＝ハチの向きへ少し流れる） */
+  function heartAt(s, d, dir) { return [[s + .03, d[0], d[1], 0, .4, .4, 0], [s + .05, d[0] + 3 * dir, d[1] - 6, -6 * dir, 1, 1, 1], [s + .085, d[0] + 7 * dir, d[1] - 14, 6 * dir, 1.05, 1.05, 1], [s + .11, d[0] + 9 * dir, d[1] - 21, 0, 1, 1, 0]]; }
+  var KF = null;
+  function actFrames() {
+    if (KF) return KF;
+    var A = .76, L = -.76;   // 蜜を吸うハチの大きさ（右向き・左向き）
+    KF = {
+      /* 花で蜜を吸う（9.6 秒）: ピンクの花 → 赤いチューリップ → 青い花 → チューリップ（向きを返して）の順に、花にそっとキスする（羽は休む・小さなハートが上がる）。
+         花から花へは、ふわりと浮いて、小さく波打ちながら進み、花の上で少しホバリングしてから降りる。最後はピンクの花の左で向きを返して降りる */
+      nectar: kfs([].concat(kissAt(0, -53, 7, 1, A),
+        [[.13, -52, -5, -5, A, A], [.16, -42, -20, 7, A, A], [.18, -33, -15, 8, A, A], [.20, -24, -22, 6, A, A], [.215, -15, -17, 0, A, A], [.225, -12, -19, 0, A, A], [.235, -11, -15, 0, A, A]],
+        kissAt(.25, -11, -3, 1, A),
+        [[.38, -10, -14, -5, A, A], [.41, 0, -26, 7, A, A], [.43, 10, -20, 8, A, A], [.45, 20, -24, 6, A, A], [.465, 28, -2, 0, A, A], [.475, 30, -4, 0, A, A], [.485, 31, -1, 0, A, A]],
+        kissAt(.50, 31, 11, 1, A),
+        [[.63, 32, -1, -5, A, A], [.645, 33, -6, 0, A, A], [.66, 32, -8, 0, L, A], [.69, 26, -22, -7, L, A], [.715, 21, -15, 0, L, A], [.725, 19, -17, 0, L, A], [.735, 19, -14, 0, L, A]],
+        kissAt(.75, 19, -3, -1, A),
+        [[.88, 18, -14, 5, L, A], [.91, 0, -26, -7, L, A], [.93, -20, -20, -8, L, A], [.95, -36, -24, -6, L, A], [.965, -48, -22, 0, L, A], [.975, -52, -20, 0, A, A], [.985, -53, -6, 0, A, A], [1, -53, 7, 0, A, A]])),
+      nectarFlap: flapRest(NECTAR_MS, 100, [[0, .12], [.25, .37], [.50, .62], [.75, .87]]),
+      nectarHeart: kfs([[0, 0, 0, 0, .4, .4, 0]].concat(heartAt(0, [0, 0], 1), heartAt(.25, [42, -10], 1), heartAt(.50, [84, 4], 1), heartAt(.75, [47, -10], -1), [[1, 0, 0, 0, .4, .4, 0]])),
+      /* お昼寝（3.2 秒で1回の息）: 葉の上で 3 匹が寄り添う。代わる代わる息をする（始まりをずらす）・真ん中の鼻ちょうちんが大きくなる・Z が2つ交互に上がる */
+      napBreath: kfs([[0, 0, 0, 0, 1, 1], [.5, 0, 0, -3, 1.03, 1.05], [1, 0, 0, 0, 1, 1]]),
+      napBubble: kfs([[0, 0, 0, 0, .3, .3, .8], [.5, 0, 0, 0, 1, 1, 1], [1, 0, 0, 0, .3, .3, .8]]),
+      napZ: kfs([[0, 0, 0, 0, .5, .5, 0], [.2, 3, -5, -6, .75, .75, 1], [.75, 10, -19, 6, 1, 1, .9], [1, 13, -24, 0, 1.05, 1.05, 0]]),
+      /* はちみつを運ぶ（8 秒）: つぼを抱えて、よいしょよいしょと左右に行ったり来たり（進む方へ少し傾く・重くて上下にゆれる）。
+         行きと帰りに1滴ずつ、つぼから蜜がこぼれて落ちる。小さいハチが後ろから追いかけ、落ちた蜜に降りて抱えて拾い、また追いかける（ずっとくり返す） */
+      carry: kfs([[0, -40, 2, 0], [.06, -30, 6, 7], [.12, -20, 0, 7], [.18, -10, 6, 7], [.24, 0, 0, 7], [.30, 10, 6, 7], [.36, 20, 0, 7], [.42, 30, 6, 7], [.48, 38, 3, 3], [.5, 40, 2, 0],
+        [.52, 38, 3, -3], [.58, 30, 6, -7], [.64, 20, 0, -7], [.70, 10, 6, -7], [.76, 0, 0, -7], [.82, -10, 6, -7], [.88, -20, 0, -7], [.94, -30, 6, -7], [.98, -38, 3, -3], [1, -40, 2, 0]]),
+      carryDrop: kfs([[0, -13, 11, 0, .4, .4, 0], [.18, -13, 11, 0, .4, .4, 0], [.20, -13, 12, 0, .9, 1.1, 1, 'ease-in'], [.25, -13, 24, 0, 1, 1, 1], [.27, -13, 24, 0, 1.5, .55, 1], [.30, -13, 24, 0, 1.15, .8, 1],
+        [.34, -13, 24, 0, 1.15, .8, 1], [.36, -13, 22, 0, 1, 1, 1], [.40, -4, 16, 0, 1, 1, 1], [.44, 12, 14, 0, .3, .3, 0],
+        [.70, 13, 11, 0, .4, .4, 0], [.72, 13, 12, 0, .9, 1.1, 1, 'ease-in'], [.77, 13, 24, 0, 1, 1, 1], [.79, 13, 24, 0, 1.5, .55, 1], [.82, 13, 24, 0, 1.15, .8, 1],
+        [.84, 13, 24, 0, 1.15, .8, 1], [.86, 13, 22, 0, 1, 1, 1], [.90, 4, 16, 0, 1, 1, 1], [.94, -12, 14, 0, .3, .3, 0], [1, -13, 11, 0, .4, .4, 0]]),
+      /* 小さいハチ: 運ぶハチの後ろの低い所を追いかける。蜜が落ちると降りて抱えて拾い、端で運ぶハチの下をくぐって向きを返す */
+      helper: kfs([[0, -40, 36, -8, .6, .6], [.04, -52, 30, 0, .6, .6], [.08, -48, 28, 6, .6, .6], [.14, -40, 28, 6, .6, .6], [.20, -30, 28, 6, .6, .6], [.26, -20, 32, 10, .6, .6], [.30, -15, 36, 6, .6, .6],
+        [.32, -13, 38, 0, .6, .6], [.34, -13, 40, 0, .64, .56], [.36, -13, 38, 0, .6, .6], [.40, -4, 32, 8, .6, .6], [.44, 12, 30, 8, .6, .6], [.48, 28, 32, 8, .6, .6], [.50, 40, 36, 8, .6, .6],
+        [.54, 52, 30, 0, .6, .6], [.58, 48, 28, -6, .6, .6], [.64, 40, 28, -6, .6, .6], [.70, 30, 28, -6, .6, .6], [.76, 20, 32, -10, .6, .6], [.80, 15, 36, -6, .6, .6],
+        [.82, 13, 38, 0, .6, .6], [.84, 13, 40, 0, .64, .56], [.86, 13, 38, 0, .6, .6], [.90, 4, 32, -8, .6, .6], [.94, -12, 30, -8, .6, .6], [.98, -28, 32, -8, .6, .6], [1, -40, 36, -8, .6, .6]]),
+      helperFlap: flapRest(CARRY_MS, 70, [[.32, .36], [.82, .86]]),
+      flap: [{ offset: 0, transform: 'translateX(0px)', easing: STEP }, { offset: .5, transform: 'translateX(-80px)', easing: STEP }, { offset: 1, transform: 'translateX(-80px)' }]
+    };
+    return KF;
+  }
+  /* 動きの舞台（どれも 136×90＝カードの大きさを変えない）。止めるとき（動きを減らす）は、どの動きも正面の止まった絵 */
+  function actStage(box, h, key) {
+    var st = box.appendChild(E('div', 'mb-stage mb-act mb-act-' + key)), so = h.style || undefined;
+    h.still = function () {
+      if (st.querySelector('.mb-rest')) return;
+      var r = st.appendChild(E('span', 'mb-rest'));
+      r.innerHTML = svg('F', { wing: 0, style: so });
+    };
+    return st;
+  }
+  /* 羽の角度ちがいを横に並べた版（n＝1 なら羽ばたかない）。返す値＝ずらす版 */
+  function wingStrip(parent, view, o, n) {
+    var win = parent.appendChild(E('span', 'mb-win')), cols = win.appendChild(E('span', 'mb-cols'));
+    for (var w = 0; w < n; w++) { var c = cols.appendChild(E('span', 'mb-cell mb-k' + w)); c.innerHTML = svg(view, { wing: w, style: o.style, mood: o.mood, prop: o.prop }); }
+    return cols;
+  }
+  function propIn(parent, cls, k) { var p = parent.appendChild(E('span', 'mb-prop ' + cls)); p.innerHTML = prop(k); return p; }
+  /* list: [[動かす箱, 点の並びの名前, 時間]]。動き出すのは h.motion(true) のとき（8 の字と同じ） */
+  function playAct(box, h, list) {
+    if (typeof box.animate !== 'function') { box.classList.add('mb-noanim'); h.still(); return; }
+    h.start = function () { var fr = actFrames(); return list.map(function (a) { return a[0].animate(fr[a[1]], a[2]); }); };
+  }
+  function every(ms, delay) { var t = { duration: ms, iterations: Infinity }; if (delay) t.delay = delay; return t; }
+  function buildNectar(box, h) {
+    var st = actStage(box, h, 'nectar'), so = h.style || undefined;
+    propIn(st, 'mb-fl1', 'flowerPink'); propIn(st, 'mb-fl2', 'tulip'); propIn(st, 'mb-fl3', 'flowerBlue');
+    var fly = st.appendChild(E('div', 'mb-fly'));
+    var cols = wingStrip(fly, 'S', { style: so }, 2);
+    var ht = propIn(st, 'mb-heart', 'heart');
+    playAct(box, h, [[fly, 'nectar', every(NECTAR_MS)], [cols, 'nectarFlap', every(NECTAR_MS)], [ht, 'nectarHeart', every(NECTAR_MS)]]);
+  }
+  function buildNap(box, h) {
+    var st = actStage(box, h, 'nap'), so = h.style || undefined, flies = [];
+    propIn(st, 'mb-leaf', 'leaf');
+    ['mb-nb1', 'mb-nb2', 'mb-nb3'].forEach(function (c) {   // 左・右・真ん中（真ん中を手前に）。寄りかかる傾きは CSS の決まった値
+      var fly = st.appendChild(E('div', 'mb-nb ' + c)).appendChild(E('div', 'mb-fly'));
+      wingStrip(fly, 'F', { style: so, mood: 'sleep' }, 1);
+      flies.push(fly);
+    });
+    var bub = propIn(flies[2], 'mb-bubble', 'bubble');
+    var z1 = propIn(st, 'mb-z', 'zz'), z2 = propIn(st, 'mb-z mb-z2', 'zz');
+    playAct(box, h, [[flies[0], 'napBreath', every(NAP_MS)], [flies[1], 'napBreath', every(NAP_MS, -1100)], [flies[2], 'napBreath', every(NAP_MS, -2200)],
+      [bub, 'napBubble', every(NAP_MS, -2200)], [z1, 'napZ', every(NAP_MS)], [z2, 'napZ', every(NAP_MS, -1600)]]);
+  }
+  function buildCarry(box, h) {
+    var st = actStage(box, h, 'carry'), so = h.style || undefined;
+    var fly = st.appendChild(E('div', 'mb-fly'));
+    var cols = wingStrip(fly, 'F', { style: so, prop: 'pot' }, 2);
+    var hp = st.appendChild(E('div', 'mb-fly mb-helper'));
+    var hcols = wingStrip(hp, 'F', { style: so }, 2);
+    var dr = propIn(st, 'mb-drop', 'drop');
+    playAct(box, h, [[fly, 'carry', every(CARRY_MS)], [cols, 'flap', { duration: 140, iterations: Infinity }], [dr, 'carryDrop', every(CARRY_MS)],
+      [hp, 'helper', every(CARRY_MS)], [hcols, 'helperFlap', every(CARRY_MS)]]);
+  }
+  var ACTS = { loop: { name: '8 の字に飛ぶ', build: buildHover }, nectar: { name: '花で蜜を吸う', build: buildNectar }, nap: { name: 'お昼寝', build: buildNap }, carry: { name: 'はちみつを運ぶ', build: buildCarry } };
+  var ACT_KEYS = ['loop', 'nectar', 'nap', 'carry'];
+  /* 出る割合（0.4.1・2026-12-09 PO「５０％の確率で八の字　２０％の確率で花かはちみつ運び　１０％の確率で寝ている感じ」）。足して 100。順に積んだ境目で引く: 0〜50 未満＝8 の字・50〜70 未満＝花の蜜・70〜90 未満＝はちみつ運び・90〜100＝お昼寝 */
+  var ACT_ODDS = { loop: 50, nectar: 20, carry: 20, nap: 10 };
+  var ODDS_ORDER = ['loop', 'nectar', 'carry', 'nap'];
+  var pinned = null;
+  /* 動きを選ぶ: 決まった名前なら、それ（見本・試験）。pinAct で決めていれば、それ。ほかは割合で引く（毎回それぞれ別に引く・前の動きは見ない）。選んだ物は覚えない */
+  function pickAct(k) {
+    if (own(ACTS, k)) return k;
+    if (pinned) return pinned;
+    var x = Math.random() * 100, s = 0;
+    for (var i = 0; i < ODDS_ORDER.length; i++) { s += ACT_ODDS[ODDS_ORDER[i]]; if (x < s) return ODDS_ORDER[i]; }
+    return 'loop';   // Math.random() は 1 未満なので来ない（念のため）
+  }
+  /* この画面を開いている間だけ、動きを1つに決める（見本・各システムの試験で 8 の字を数えるとき）。null かほかの値で割合の引きに戻す。ブラウザには覚えない */
+  function pinAct(k) { pinned = own(ACTS, k) ? k : null; return pinned; }
+  function actList() { return ACT_KEYS.map(function (k) { return { key: k, name: ACTS[k].name, odds: ACT_ODDS[k] }; }); }
   /* 本当の進み具合（何件のうち何件）が分かる長い待ちだけ。作り物の進み具合は出さない */
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   var HC = [[-28, -48], [28, -48], [56, 0], [28, 48], [-28, 48], [-56, 0], [0, 0]].map(function (d) { return [110 + d[0], 95 + d[1]]; });
@@ -433,7 +654,8 @@
   }
 
   /* エラー（やり直せば直るものだけ＝通信・混雑・30 秒。入力の誤り・権限・保存できていない、には使わない）
-     o: {title, text, retryLabel, onRetry(box), closeLabel, onClose(box), size, style}。押した釦はすぐ薄くする（二度押しで2回呼ばない） */
+     o: {title, text, retryLabel, onRetry(box), closeLabel, onClose(box), size, style, place:'center'（既定）|'inline'}。押した釦はすぐ薄くする（二度押しで2回呼ばない）。
+     置き場の箱は、カード（返す値の box）を外せば見えなくなる（.mb-place:empty）。host を空にすれば一緒に消える */
   function error(host, o) {
     o = o || {};
     var box = E('div', 'mb-err');
@@ -453,7 +675,7 @@
     if (typeof o.onRetry === 'function') add(o.retryLabel || 'もう一度ためす', 'mb-btn', o.onRetry);
     if (typeof o.onClose === 'function') add(o.closeLabel || '閉じる', 'mb-btn mb-btn-ghost', o.onClose);
     if (btns.length) tx.appendChild(acts);
-    host.appendChild(box);
+    placeIn(host, o).appendChild(box);
     return box;
   }
   /* 空（まだ何も無い）。動かさない。次の一手の釦を添える。o: {title, text, actionLabel, onAction, size, style} */
@@ -509,5 +731,5 @@
   }
 
   G.Mitsubachi = { version: VERSION, svg: svg, bee: bee, wait: wait, error: error, empty: empty, done: done, picker: picker,
-    getStyle: getStyle, setStyle: setStyle, onStyle: onStyle, styleList: styleList, motionOn: motionOn, setMotion: setMotion, deviceReduced: deviceReduced, views: VIEWS.slice() };
+    getStyle: getStyle, setStyle: setStyle, onStyle: onStyle, styleList: styleList, motionOn: motionOn, setMotion: setMotion, deviceReduced: deviceReduced, views: VIEWS.slice(), acts: actList, pinAct: pinAct };
 })(window);

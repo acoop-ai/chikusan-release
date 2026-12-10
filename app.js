@@ -7,8 +7,8 @@
   // 0.2.12（画面だけ・2026-11-26 PO「ハチの動きOK　他へ広げて下さい」）: 待つ間・つながらない・空のミツバチ（共通の部品 mitsubachi.js 0.3.1 の写し）・
   //   右上のアカウント（▾）に選ぶ所と見本（bee-demo.js）・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
   //   信頼境界（足した所）: ハチの絵は部品の中の決まった形だけ（外の値を絵に入れない）・カードの字は textContent・探した字（打った字）も字のまま・ver.js の版の字は形を確かめてから使う
-  const APP_VERSION = 'livestock-order-api-0.2.11';    // 窓口（GAS）と比べる版＝GAS の APP_VERSION と同じ字（違うと版の行に赤字）。画面だけの公開では上げない
-  const SCREEN_VERSION = 'livestock-order-api-0.2.12'; // 画面の版（版の表示・読み込む部品の ?v=・ver.js と比べる）。画面を公開するたびに上げる
+  const APP_VERSION = 'livestock-order-api-0.2.13';    // 窓口（GAS）と比べる版＝GAS の APP_VERSION と同じ字（違うと版の行に赤字）。画面だけの公開では上げない（0.2.13 は GAS も一緒）
+  const SCREEN_VERSION = 'livestock-order-api-0.2.13'; // 画面の版（版の表示・読み込む部品の ?v=・ver.js と比べる）。画面を公開するたびに上げる
   const CONFIG = window.APP_CONFIG || {};
   const GAS_URL = String(CONFIG.gasUrl || '');
   const GAS_URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(GAS_URL);
@@ -692,7 +692,7 @@
   /** 店の表: 打っている途中から、その行の週の合計を出し直す（保存の印は change で付ける） */
   function updateWeekTotal(input) {
     const tr = input.closest('tr'); const cell = tr && tr.querySelector('[data-week-total]'); if (!cell) return;
-    const sum = [...tr.querySelectorAll('td.day-cell')].reduce((n, td) => { const i = td.querySelector('input'); const v = i ? Number(i.value) : Number(td.querySelector('.qty-view')?.textContent); return n + (Number.isFinite(v) ? v : 0); }, 0);
+    const sum = [...tr.querySelectorAll('td.day-cell')].reduce((n, td) => { const i = td.querySelector('input'); const v = i ? (i.validity && i.validity.badInput ? Number(state.pending.get(pkey(i.dataset.date, i.dataset.product, i.dataset.store))?.quantity) : Number(i.value)) : Number(td.querySelector('.qty-view')?.textContent); return n + (Number.isFinite(v) ? v : 0); }, 0); // 0.2.13: 数でない字の欄は、保存してある数で数える
     cell.textContent = sum || '—';
   }
 
@@ -948,7 +948,7 @@
   function makeButton(label, handler, classes) { const button = document.createElement('button'); button.type = 'button'; button.className = classes; button.textContent = label; button.addEventListener('click', handler); return button; }
   function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`; }
 
-  // ------------------------------------------------------------ 入力と自動保存（PO 2026-10-28「シジスルのように定期的に自動保存」・全 GAS アプリの標準＝原則5）
+  // ------------------------------------------------------------ 入力と自動保存（手が止まったら自動で保存・全 GAS アプリの標準＝原則5）
   //   保存のボタンは作らない。手が止まって 0.7 秒・欄を離れたらすぐ、saveOrderBatch で送る（その間に入れた分は1回にまとめる）。
   //   送るのは1つずつ（保存の列）。送る中身（日付×商品×店）は、入れたときに決める（送っている間に週を切り替えても、正しい欄に書く）。
   //   断られた欄は ⚠ と理由を出し、入れた数は消さない（直せば自動でもう一度送る）。通信の失敗は、入力を続けるか5秒後に、もう一度送る。
@@ -956,6 +956,7 @@
   //   state.pending: 保存できていない欄 key → { date, productId, storeId, quantity, status: 'dirty'|'saving'|'error', reason, network, invalid, rid }
   const SAVE_DELAY_MS = 700;
   const RETRY_MS = 5000;
+  const BAD_NUMBER = '数字だけで入れてください（保存した数のまま）'; // 0.2.13（F-1）: 数でない字を打った欄の下に出す
   const pkey = (date, productId, storeId) => [date, productId, storeId].join('\u001f');
   const auto = { timer: 0, retry: 0, soft: 0, queue: Promise.resolve(), inflight: 0, lastSavedAt: null, savedMarks: new Map(), capSaved: new Map(), needRemain: false, sending: new Map() };
   // sending: いま送っている欄（key → 回数・在庫数は 'cap:' + 商品）。送っている間に、保存してある数へ戻した欄も、送り終わった後にもう一度送る（送った数が残らないように）
@@ -965,7 +966,8 @@
   function pendingCount() { return state.pending.size + state.capPending.size; } // 保存できていない欄（注文と在庫数）
   function pendingChanges() {
     if (!state.pending.size || !state.data) return null;
-    return { month: state.data.month?.month, changes: [...state.pending.values()].map((c) => ({ date: c.date, productId: c.productId, storeId: c.storeId, quantity: c.quantity })) };
+    const list = [...state.pending.values()].filter((c) => !c.invalid); if (!list.length) return null; // 0.2.13: 送らない欄（数でない字・SOLD OUT など）は、ログインし直した後・下書きにも持ち越さない
+    return { month: state.data.month?.month, changes: list.map((c) => ({ date: c.date, productId: c.productId, storeId: c.storeId, quantity: c.quantity })) };
   }
   function productOf(id) { return (state.data?.products || []).find((p) => String(p.id) === String(id)) || null; }
   function findRow(date, productId) {
@@ -1042,6 +1044,11 @@
   // ---- 打つ・離れる
   function onOrderType(event) {
     const input = event.currentTarget; const { date, product, store: storeId } = input.dataset; const key = pkey(date, product, storeId);
+    if (input.validity && input.validity.badInput) { // 0.2.13（F-1）: 数でない字（e・-・. だけなど）は欄の値が空になる。空欄にしたのと分け、送らない・保存してある数は変えない（理由はこの欄のすぐ下）
+      const row = findRow(date, product); const saved = Number(row?.quantities?.[storeId]) || null;
+      state.pending.set(key, { date, productId: product, storeId, quantity: saved, status: 'error', reason: BAD_NUMBER, invalid: true });
+      markCell(key); renderIndicator(); updateWeekTotal(input); return;
+    }
     const value = input.value === '' ? null : Number(input.value);
     updateWeekTotal(input);
     if (state.data?.principal?.role === 'STORE') { const row0 = findRow(date, product); const st0 = OB && row0 ? OB.rowStatus(row0, productOf(product)) : null; if (st0 && (st0.code === 'soldout' || st0.code === 'aggsold' || st0.code === 'nostock')) { state.pending.set(key, { date, productId: product, storeId, quantity: value, status: 'error', reason: st0.code === 'nostock' ? '在庫数の入力待ちになりました（入れられません）' : 'SOLD OUT になりました（在庫がありません）', invalid: true }); markCell(key); renderIndicator(); return; } } // 開いている間に SOLD OUT・在庫数の入力待ちになった欄
@@ -1229,8 +1236,10 @@
     td.querySelectorAll('.cell-state,.cell-reason').forEach((n) => n.remove()); td.insertAdjacentHTML('beforeend', capStateMarkup(pid));
   }
   function onCapType(event) {
-    const input = event.currentTarget; const pid = String(input.dataset.product); const value = input.value === '' ? null : Number(input.value);
-    if (value !== null && (!Number.isInteger(value) || value < 0 || value > 999999)) { state.capPending.set(pid, { productId: pid, quantity: value, status: 'error', reason: '0以上の整数で入れてください（空欄は未入力＝店は注文できません）', invalid: true }); markCapCell(pid); renderIndicator(); return; }
+    const input = event.currentTarget; const pid = String(input.dataset.product);
+    if (input.validity && input.validity.badInput) { const saved = state.data?.caps?.[pid]; state.capPending.set(pid, { productId: pid, quantity: saved == null || saved === '' ? null : Number(saved), status: 'error', reason: BAD_NUMBER, invalid: true }); markCapCell(pid); renderIndicator(); return; } // 0.2.13（F-1）: 数でない字は送らない（空欄＝在庫数の未入力にしない）
+    const value = input.value === '' ? null : Number(input.value);
+    if (value !== null &&(!Number.isInteger(value) || value < 0 || value > 999999)) { state.capPending.set(pid, { productId: pid, quantity: value, status: 'error', reason: '0以上の整数で入れてください（空欄は未入力＝店は注文できません）', invalid: true }); markCapCell(pid); renderIndicator(); return; }
     const saved = state.data?.caps?.[pid]; const was = state.capPending.get(pid);
     if ((value == null ? null : value) === (saved == null ? null : Number(saved)) && !(was && was.status === 'saving') && !auto.sending.has('cap:' + pid)) { state.capPending.delete(pid); markCapCell(pid); renderIndicator(); return; }
     state.capPending.set(pid, { productId: pid, quantity: value, status: 'dirty', t0: was && was.t0 ? was.t0 : performance.now() }); markCapCell(pid); renderIndicator(); scheduleFlush(SAVE_DELAY_MS);
@@ -1860,7 +1869,7 @@
   document.addEventListener('click', (e) => { const w = $('#acct-wrap'); if (w && !w.contains(e.target)) closeAcctMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAcctMenu(); });
 
-  // ------------------------------------------------------------ 新しい版の自動の読み直し（0.2.12・ver.js と比べる・ナレッジ principles_web_frontend_cache_busting「3回目で仕組みにした」）
+  // ------------------------------------------------------------ 新しい版の自動の読み直し（0.2.12・ver.js と比べる・古い版が端末に残らないように）
   //   GitHub Pages は index.html を端末に最大 10 分覚えさせる＝公開しても前の画面が出ることがある。ver.js（版の字だけ）を毎回ちがうアドレスで読み、画面の版と比べる。
   //   開いた直後でまだ何も押していない → その場で1回だけ読み直す／使っている途中（タブに戻った・20 分ごと）・Google から戻った直後 → 上に知らせだけ（見ている所・入れた数を消さない）。
   //   読み直してもまだ前の版（公開が行き渡る前）なら、知らせだけ（くり返さない＝sessionStorage に覚える。覚えられない端末も知らせだけ）。ver.js が無い（前の公開）・読めない＝何もしない
