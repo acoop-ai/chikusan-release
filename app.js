@@ -7,8 +7,8 @@
   // 0.2.12（画面だけ・2026-11-26 PO「ハチの動きOK　他へ広げて下さい」）: 待つ間・つながらない・空のミツバチ（共通の部品 mitsubachi.js 0.3.1 の写し）・
   //   右上のアカウント（▾）に選ぶ所と見本（bee-demo.js）・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
   //   信頼境界（足した所）: ハチの絵は部品の中の決まった形だけ（外の値を絵に入れない）・カードの字は textContent・探した字（打った字）も字のまま・ver.js の版の字は形を確かめてから使う
-  const APP_VERSION = 'livestock-order-api-0.2.13';    // 窓口（GAS）と比べる版＝GAS の APP_VERSION と同じ字（違うと版の行に赤字）。画面だけの公開では上げない（0.2.13 は GAS も一緒）
-  const SCREEN_VERSION = 'livestock-order-api-0.2.13'; // 画面の版（版の表示・読み込む部品の ?v=・ver.js と比べる）。画面を公開するたびに上げる
+  const APP_VERSION = 'livestock-order-api-0.2.14';    // 窓口（GAS）と比べる版＝GAS の APP_VERSION と同じ字（違うと版の行に赤字）。画面だけの公開では上げない（0.2.14 は GAS も一緒）
+  const SCREEN_VERSION = 'livestock-order-api-0.2.14'; // 画面の版（版の表示・読み込む部品の ?v=・ver.js と比べる）。画面を公開するたびに上げる
   const CONFIG = window.APP_CONFIG || {};
   const GAS_URL = String(CONFIG.gasUrl || '');
   const GAS_URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(GAS_URL);
