@@ -1,10 +1,11 @@
 'use strict';
-// 利用ガイド（画面の版 livestock-order-api-0.2.13）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
+// 利用ガイド（画面の版 livestock-order-api-0.2.14）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
 //   形（全システム共通の型）: 上に役割のタブ（畜産BY・店舗・倉庫）・全体の流れの図1枚・左に目次（本文と連動）・右に本文。
 //   図は GAS が返す「箱と番号の丸」の構造のデータを、ここで DOM に描く。文字は全部 textContent（GAS の文字を HTML として入れない）。
 //   0.2.12（画面の側だけ＝窓口 getGuide_ は変えない・貼り直さない）: 待つ間は本文の場所の真ん中にハチ（共通の部品 mitsubachi.js の写し）・30 秒／つながらないは困り顔と「もう一度読み込む」・
-//   どのタブも、いちばん下に節「待つ間のハチの絵」（中身は公開の部品の説明だけ）・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
-const GUIDE_VER = '0.2.13'; // 画面の版（ver.js と比べる・app.js の SCREEN_VERSION と同じ）
+//   どのタブも、いちばん下にハチの節・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
+//   0.2.14（窓口と一緒）: ハチの節の言葉も窓口の getGuide_ から受け取る（返事の bee）。ここに置くのは絵の形と動きだけ
+const GUIDE_VER = '0.2.14'; // 画面の版（ver.js と比べる・app.js の SCREEN_VERSION と同じ）
 
 const GUIDE_SESSION_KEY = 'livestock-order-session-v2';
 const GUIDE_GAS_URL = String((window.APP_CONFIG && window.APP_CONFIG.gasUrl) || '');
@@ -87,33 +88,39 @@ function sectionNode(item) {
   return sec;
 }
 
-// 節「待つ間のハチの絵」（0.2.12・画面の側＝窓口を貼り直さない）: 出る3つの場面（止まった絵に番号の丸）・選ぶ所（もふ／むぎわら）・見本の入口（発注画面のハチの見本が開く）
-function beeSection() {
+// ハチの節（0.2.12）: 出る3つの場面（止まった絵に番号の丸）・選ぶ所（もふ／むぎわら）・見本の入口（発注画面のハチの見本が開く）。
+//   0.2.14: 言葉は窓口の getGuide_ の bee から受け取る（公開の画面に置かない）。ここは場面ごとの絵の形と、選ぶ所・見本の入口の動きだけ。返事に bee が無ければ節ごと出さない
+const BEE_PICS = [['F', ''], ['F', 'sad'], ['3F', '']]; // 場面ごとのハチの絵（形・顔）。窓口の scenes と同じ順
+const textOf = (v) => (typeof v === 'string' ? v : '');
+/** 窓口の bee を、描ける形にそろえる（形の違う物は捨てる・見出しが無ければ節を出さない） */
+function beeData(b) {
+  if (!b || typeof b !== 'object' || !textOf(b.title)) return null;
+  const scenes = (Array.isArray(b.scenes) ? b.scenes : []).filter((x) => x && textOf(x.h)).slice(0, BEE_PICS.length);
+  const notes = (Array.isArray(b.notes) ? b.notes : []).filter((x) => textOf(x));
+  return { title: b.title, scenes, pick: textOf(b.pick), demo: textOf(b.demo), demoNote: textOf(b.demoNote), notes };
+}
+function beeSection(b) {
   const M = window.Mitsubachi;
   const sec = el('section', 'guide-section-card gbee'); sec.id = 'g-bee';
-  sec.append(el('h3', 'guide-h', '待つ間のハチの絵'));
+  sec.append(el('h3', 'guide-h', b.title));
   const body = el('div', 'guide-body');
-  const cards = el('ol', 'gbee-scenes');
-  [['F', '', '長い待ち', '開く・ログインのあと・月を替えるときに 0.3 秒より長くかかったとき。出るたびに 8 の字に飛ぶ・花の蜜を吸う・お昼寝・はちみつを運ぶ のどれか。8 秒を超えると「時間がかかっています」'],
-    ['F', 'sad', 'つながらない・30 秒', '通信が切れた・30 秒たっても返事が無いとき。「もう一度」で続きから（ログインし直さなくてよい・入れた数は消えません）'],
-    ['3F', '', '空', 'その月の注文書がまだ無い・探して0件のとき。点線の箱の中に「読み込み直す」「探す字を消す」']].forEach((x, i) => {
-    const li = el('li', 'gbee-scene'); li.append(el('span', 'gbee-n', String(i + 1)));
-    const b = M.bee({ view: x[0], mood: x[1], size: 's56' }); b.setAttribute('aria-hidden', 'true');
-    li.append(b, el('strong', '', x[2]), el('span', 'gbee-t', x[3]));
-    cards.append(li);
-  });
-  body.append(cards);
+  if (b.scenes.length) {
+    const cards = el('ol', 'gbee-scenes');
+    b.scenes.forEach((x, i) => {
+      const li = el('li', 'gbee-scene'); li.append(el('span', 'gbee-n', String(i + 1)));
+      const bee = M.bee({ view: BEE_PICS[i][0], mood: BEE_PICS[i][1], size: 's56' }); bee.setAttribute('aria-hidden', 'true');
+      li.append(bee, el('strong', '', x.h), el('span', 'gbee-t', textOf(x.t)));
+      cards.append(li);
+    });
+    body.append(cards);
+  }
   const pick = el('div', 'gbee-pick');
-  pick.append(el('p', 'gbee-pick-title', 'ハチの絵を選ぶ（押すと、すぐ替わります）'));
+  if (b.pick) pick.append(el('p', 'gbee-pick-title', b.pick));
   M.picker(pick, { label: 'ハチの絵を選ぶ' });
-  const demo = el('a', 'gbee-demo', '▶ ハチの見本を見る'); demo.href = 'index.html?beedemo=1';
-  pick.append(demo, el('span', 'gbee-demo-t', '発注画面が開いて、16 の場面を1つずつ見られます（見るだけ）'));
+  if (b.demo) { const demo = el('a', 'gbee-demo', b.demo); demo.href = 'index.html?beedemo=1'; pick.append(demo); }
+  if (b.demoNote) pick.append(el('span', 'gbee-demo-t', b.demoNote));
   body.append(pick);
-  const ul = el('ul', 'gbee-notes');
-  ['選んだ絵は、このパソコンに覚えます。店のパソコンはみんなで使うので、選ぶと、そのパソコンを使う全員の絵が替わります（テンチャク・番号表など、同じ所の画面は全部同じ絵）。',
-    '0.3 秒より早く終わるときは、何も出ません。数を入れたときの自動保存・ログインの期限・使えないアカウントなど、人がすることのお知らせには、ハチは出しません（字だけ）。',
-    '発注画面の右上のアカウント（▾）からも、選ぶ・見本を見るができます。'].forEach((t) => ul.append(el('li', '', t)));
-  body.append(ul);
+  if (b.notes.length) { const ul = el('ul', 'gbee-notes'); b.notes.forEach((t) => ul.append(el('li', '', t))); body.append(ul); }
   sec.append(body);
   return sec;
 }
@@ -150,7 +157,8 @@ function openTab(id) {
   const items = (tab.sections || []).map((s) => ({ id: safeId(s.id), title: s.title })).concat((tab.trouble || []).length ? [{ id: safeId(tab.id + '-trouble'), title: '困ったとき' }] : []);
   (tab.sections || []).forEach((s) => content.append(sectionNode(s)));
   if ((tab.trouble || []).length) content.append(troubleNode(tab));
-  if (window.Mitsubachi) { content.append(beeSection()); items.push({ id: 'g-bee', title: '待つ間のハチの絵' }); } // 0.2.12: どのタブも、いちばん下（どなたでも）
+  const bee = window.Mitsubachi ? beeData(guide.data.bee) : null; // 0.2.12: どのタブも、いちばん下（どなたでも）。0.2.14: 言葉は窓口から（無ければ出さない）
+  if (bee) { content.append(beeSection(bee)); items.push({ id: 'g-bee', title: bee.title }); }
   toc.append(el('p', 'guide-toc-title', tab.label + 'の目次'));
   items.forEach((it) => {
     const a = el('a', 'guide-toc-link', it.title); a.href = '#' + it.id; a.dataset.target = it.id;
