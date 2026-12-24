@@ -1,11 +1,11 @@
 'use strict';
-// 利用ガイド（画面の版 livestock-order-api-0.2.14）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
+// 利用ガイド（画面の版 livestock-order-api-0.2.15）。本文と図は、ログインの後に GAS から受け取る（公開の画面に本文を置かない）。
 //   形（全システム共通の型）: 上に役割のタブ（畜産BY・店舗・倉庫）・全体の流れの図1枚・左に目次（本文と連動）・右に本文。
 //   図は GAS が返す「箱と番号の丸」の構造のデータを、ここで DOM に描く。文字は全部 textContent（GAS の文字を HTML として入れない）。
 //   0.2.12（画面の側だけ＝窓口 getGuide_ は変えない・貼り直さない）: 待つ間は本文の場所の真ん中にハチ（共通の部品 mitsubachi.js の写し）・30 秒／つながらないは困り顔と「もう一度読み込む」・
 //   どのタブも、いちばん下にハチの節・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
 //   0.2.14（窓口と一緒）: ハチの節の言葉も窓口の getGuide_ から受け取る（返事の bee）。ここに置くのは絵の形と動きだけ
-const GUIDE_VER = '0.2.14'; // 画面の版（ver.js と比べる・app.js の SCREEN_VERSION と同じ）
+const GUIDE_VER = '0.2.15'; // 画面の版（ver.js と比べる・app.js の SCREEN_VERSION と同じ）
 
 const GUIDE_SESSION_KEY = 'livestock-order-session-v2';
 const GUIDE_GAS_URL = String((window.APP_CONFIG && window.APP_CONFIG.gasUrl) || '');
