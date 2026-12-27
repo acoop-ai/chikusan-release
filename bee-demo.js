@@ -1,6 +1,6 @@
 'use strict';
 // ハチの見本（テンチャク【畜産】0.2.12・テンチャク【惣菜】v2.13／商品呼出番号表 0.2.9 の見本と同じ形）。右上のアカウントのメニュー（▾）の「ハチの見本を見る」から。
-//   この画面で出るハチの場面（短い待ち・長い待ち・つながらない・30 秒・「更新」などのお知らせ・空・探して0件・利用ガイドを開くとき）を、本物と同じ部品・同じ置き場・同じ字で、
+//   この画面で出るハチの場面（短い待ち・長い待ち・つながらない・30 秒・保存や確定の返事が届かない・空・探して0件・利用ガイドを開くとき）を、本物と同じ部品・同じ置き場・同じ字で、
 //   もふ・むぎわら の 16 場面。既定は「自動で進まない」＝1つの場面を出したまま止まる。「次へ ▶」「◀ 前へ」（キーの → ←）で進める。
 //   左の「場面の一覧」から見たい場面へ直に飛べる。いま何番目か（3 / 16）・場面の名前・どんな時に出るかの1行を大きめに。
 //   「自動で流す」を選んだときだけ 1 場面 10 秒（長い待ちは字が替わってから 6 秒）・一時停止できる。長い待ちは本物と同じ 8 秒で字が替わる（あと◯秒）。
@@ -22,7 +22,7 @@
 
   // ---------------------------------------------------------------- 場面（play(絵の案, 次へ) → 止める関数）
   var SCENES = [
-    { key: 'short', name: '短い待ち', when: '開くとき・ログインのあと・月を替えるときに 0.3 秒より長くかかったとき、真ん中に出ます。終わるとすぐ消えます。',
+    { key: 'short', name: '短い待ち', when: '開く・月を替える・更新・保存・確定・登録・Excel など、押してから 0.3 秒より長くかかったとき、真ん中に出ます。終わるとすぐ消えて、右下に終わった知らせが出ます。',
       note: '見本では出したままにしています（ハチは出るたびに 8 の字に飛ぶ・花の蜜を吸う・お昼寝・はちみつを運ぶ のどれか・ごくたまに招き猫や宝船や子猫）。「↺ この場面をもう一度」で、0.3 秒たって出る所から見られます。',
       play: function (st) { App.showProgress(monthLabel() + 'を読み込んでいます…', { style: st }); return function () { App.hideProgress(); }; } },
     { key: 'long', name: '長い待ち（8 秒を超えた）', when: '8 秒を超えても終わらないとき、下の字が「時間がかかっています」に替わります。', slow: true, note: '',
@@ -33,9 +33,9 @@
     { key: 'timeout', name: '30 秒たっても返事がない', when: '30 秒たっても返事が無いとき、待つのをやめて、理由と「もう一度」を出します。入れた数は消えません。',
       note: '見本なので、カードの釦を押すと次の場面へ進みます。',
       play: function (st, next) { App.showRetry({ title: monthLabel() + 'を開けませんでした', text: App.NET_MSG.timeout, retry: next, closeLabel: '閉じる（いまの月のまま）', close: next, style: st }); return function () { App.hideProgress(); }; } },
-    { key: 'toast', name: '「更新」などのお知らせ（つながらない）', when: '「更新」「Excel でダウンロード」が通信の都合でできなかったとき、右下のお知らせに小さな困り顔と「もう一度」が出ます。',
-      note: '見本なので、お知らせの「もう一度」を押すと次の場面へ進みます（本物は 12 秒で消えます）。',
-      play: function (st, next) { var sg = stage(''); App.toast(App.NET_MSG.offline, true, next, { bee: true, style: st, keep: true }); return function () { var t = $('toast'); if (t) t.hidden = true; sg.remove(); }; } },
+    { key: 'unsure', name: '保存・確定などの返事が届かない', when: '保存・確定・登録の途中で通信が切れて、済んだか分からないとき。「もう一度」を押しても、2重にはなりません。',
+      note: '見本なので、カードの釦を押すと次の場面へ進みます。',
+      play: function (st, next) { App.showRetry({ title: '保存できたか分かりません', text: App.NET_MSG.offline + ' ' + App.WRITE_AFTER, retry: next, close: next, style: st }); return function () { App.hideProgress(); }; } },
     { key: 'empty', name: '空（この月の注文書がまだ無い）', when: 'その月の商品を、畜産BYがまだ入れていないとき。表の代わりに、点線の箱の中に止まったハチと次の一手の釦が出ます。',
       note: '見本なので、カードの釦を押すと次の場面へ進みます。',
       play: function (st, next) { var sg = stage(''); var box = el('div', 'order-content'); sg.appendChild(box); App.fillEmpty(box, 'none', { style: st, onAction: next, sample: { month: monthLabel() } }); return function () { sg.remove(); }; } },

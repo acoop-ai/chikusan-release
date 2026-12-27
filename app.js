@@ -7,8 +7,10 @@
   // 0.2.12（画面だけ・2026-11-26 PO「ハチの動きOK　他へ広げて下さい」）: 待つ間・つながらない・空のミツバチ（共通の部品 mitsubachi.js 0.3.1 の写し）・
   //   右上のアカウント（▾）に選ぶ所と見本（bee-demo.js）・上の帯に「← ひとつ前に戻る」「↑ TOP」・新しい版の自動の読み直し（ver.js）
   //   信頼境界（足した所）: ハチの絵は部品の中の決まった形だけ（外の値を絵に入れない）・カードの字は textContent・探した字（打った字）も字のまま・ver.js の版の字は形を確かめてから使う
+  // 0.2.16（画面だけ・PO 2026-12-27「いつ消し終わりなのか蜂のアニメーションが出ません」「保存も出ない」＝惣菜 v2.21 と同じ直し）: 窓口の返事を待つ操作は、どこを押しても全部、幕のハチ → 終わりの知らせ（runOnOverlay）。
+  //   前は Excel・集約の確定・前の月の商品・この月に追加／外す・商品の保存・登録用紙・操作履歴・更新・（印刷・Excel・月の切り替えの前の）保存待ち が、釦や窓の中の字だけだった。「もう一度」は同じ操作番号で送る＝2重に書かない
   const APP_VERSION = 'livestock-order-api-0.2.14';    // 窓口（GAS）と比べる版＝GAS の APP_VERSION と同じ字（違うと版の行に赤字）。画面だけの公開では上げない（0.2.14 は GAS も一緒）
-  const SCREEN_VERSION = 'livestock-order-api-0.2.15'; // 画面の版（版の表示・読み込む部品の ?v=・ver.js と比べる）。画面を公開するたびに上げる
+  const SCREEN_VERSION = 'livestock-order-api-0.2.16'; // 画面の版（版の表示・読み込む部品の ?v=・ver.js と比べる）。画面を公開するたびに上げる
   const CONFIG = window.APP_CONFIG || {};
   const GAS_URL = String(CONFIG.gasUrl || '');
   const GAS_URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(GAS_URL);
@@ -112,32 +114,20 @@
     const face = bee && retry ? sadBee('notice-bee') : null; if (face) { box.prepend(face); box.classList.add('has-bee'); } // ハチは「!」の代わり（字が先・ハチは添えるだけ）
     if (retry) { const b = makeButton('もう一度', () => { b.remove(); retry(); }, 'button button-secondary notice-retry'); box.append(b); }
   }
-  function toast(message, error = false, retry, opts = {}) {
-    const node = $('#toast'); text(node, message); node.classList.toggle('is-error', error); node.classList.remove('has-bee'); node.hidden = false;
-    const face = opts.bee ? sadBee('toast-bee', opts.style) : null; if (face) { node.prepend(face); node.classList.add('has-bee'); }
-    if (retry) { const b = makeButton('もう一度', () => { node.hidden = true; retry(); }, 'button button-secondary toast-retry'); node.append(b); }
-    window.clearTimeout(toast.timer); toast.timer = opts.keep ? 0 : window.setTimeout(() => { node.hidden = true; }, retry ? 12000 : 5200); // keep＝ハチの見本だけ（消さない）
+  function toast(message, error = false) {
+    const node = $('#toast'); text(node, message); node.classList.toggle('is-error', error); node.hidden = false;
+    window.clearTimeout(toast.timer); toast.timer = window.setTimeout(hideToast, 5200);
   }
-  // ------------------------------------------------------------ 待ちの印（PO 2026-10-28「フリーズ誤認防止」）
-  //   押した所のすぐそばに、動く印（スピナー）と文字。8 秒で「時間がかかっています」、30 秒で通信を止めて理由と「もう一度」（api の GIVEUP_MS）。
-  //   画面ぜんたいの幕（#progress）は、開くとき・ログイン・月の切り替えのように画面ぜんたいが待つときだけ。待っている間は、そのボタンを押せない（薄く）
+  function hideToast() { window.clearTimeout(toast.timer); $('#toast').hidden = true; }
+  // ------------------------------------------------------------ 待ちの印（PO 2026-10-28「フリーズ誤認防止」・2026-12-27「いつ終わりなのか、ハチが出ない」）
+  //   窓口の返事を待つ操作は、どこを押しても全部、下の幕（ハチ）。釦や窓の中の字だけで待たせない（0.2.16）。8 秒で「時間がかかっています」、30 秒で通信を止めて理由と「もう一度」（api の GIVEUP_MS）。
+  //   幕を出さない所: 欄の自動保存（欄の「保存中」）・1分ごとの裏の読み直し（残数の札の印）・ログアウト（送るだけで待たない）
   const SLOW_MS = 8000;
   const SLOW_TEXT = '時間がかかっています（通信を確かめています）…';
   function spinner() { const s = document.createElement('span'); s.className = 'spinner'; s.setAttribute('aria-hidden', 'true'); return s; }
-  /** ボタンを待ちの形にする（印＋文字・押せない）。返す値: 元に戻す関数（stage(文字) で段階の文字を替える） */
-  function busyButton(button, label) {
-    if (!button) { const noop = () => {}; noop.stage = () => {}; return noop; }
-    const original = button.dataset.idleLabel || button.textContent; button.dataset.idleLabel = original;
-    const show = (t) => { button.replaceChildren(spinner(), document.createTextNode(t)); };
-    button.disabled = true; button.classList.add('is-busy'); button.setAttribute('aria-busy', 'true'); show(label);
-    let slow = window.setTimeout(() => show(SLOW_TEXT), SLOW_MS);
-    const done = () => { window.clearTimeout(slow); button.disabled = false; button.classList.remove('is-busy'); button.removeAttribute('aria-busy'); button.textContent = original; delete button.dataset.idleLabel; };
-    done.stage = (t) => { show(t); window.clearTimeout(slow); slow = window.setTimeout(() => show(SLOW_TEXT), SLOW_MS); };
-    return done;
-  }
   // ------------------------------------------------------------ 長い待ちの幕（0.2.12・ハチ＝共通の部品 mitsubachi.js の写し）
   //   決まり（提案書 V1・PO 2026-11-24〜26）: 字（何をしているか）が先、ハチは横に添える／0.3 秒までの待ちには何も作らない／8 秒で「時間がかかっています」／
-  //   30 秒は api が打ち切り、やり直せば直る失敗は同じ幕に困り顔と「もう一度」（showRetry）。出さない所: 押した釦の中・欄ごとの自動保存・表の中の仮の行・人が直す失敗・印刷。
+  //   30 秒は api が打ち切り、やり直せば直る失敗は同じ幕に困り顔と「もう一度」（showRetry）。ハチを出さない所: 欄ごとの自動保存・表の中の仮の行・人が直す失敗・印刷した紙。
   //   押した直後は透明の幕（下を押せない＝二度押ししない）・0.3 秒を超えたら薄く敷いてカード。部品が読めない端末は、前と同じ回る印と字（0.3 秒たってから）。
   //   opts.style（B／C）は、ハチの見本（bee-demo.js）だけが使う＝この1枚だけ絵の案を決める（この PC の選びは変えない）
   const BEE_HINT_MS = 300;
@@ -150,7 +140,7 @@
   /** 待ちの幕を出す。幕が出たまま続けて呼ぶと、字だけ替えて 8 秒を数え直す */
   function showProgress(message, opts = {}) {
     const node = $('#progress'), card = $('#progress-card'); if (!node || !card) return;
-    message = message || '読み込んでいます…';
+    message = message || '読み込んでいます…'; if (node.hidden) hideToast(); // 前の知らせを下げる（終わった知らせと、いまの待ちを混ぜない）
     if (node.classList.contains('is-error')) { clearProgressCard(); node.classList.remove('is-error', 'is-shown', 'is-plain'); }
     node.hidden = false;
     if (wait.h) { wait.h.stage(message); return; }
@@ -204,6 +194,39 @@
       showRetry({ title: o.title || '注文を読み込めませんでした', text: error.message, retry: () => loadOnOverlay({ ...o, skeleton: '', perf: o.perf ? [o.perf[0], performance.now()] : null }), closeLabel: o.closeLabel, close: o.close });
       return false;
     }
+  }
+  /**
+   * 押した操作の共通の流れ（0.2.16）: 前の知らせを下げる → 幕（0.3 秒を超えたらハチ）→ 窓口と描き直し（run）→ 幕を消す → 終わりの知らせ（done）。
+   *   o: { button（押した釦＝待つ間は押せない）, text（何をしているか）, run(操作番号)＝Promise, done(run の値), failed（できなかったときの題）, unsure（書く操作だけ: 済んだか分からないときの題）,
+   *        settle（先に、入れた数の保存を待つ。文字なら、保存できない欄⚠があるとき止めて「直して保存されてから、◯◯。」／true なら待つだけ）, lost（札の期限のときの一言）, closeLabel, rid（操作番号を呼ぶ側が決めるとき）, perf（記録の名前） }
+   *   失敗: やり直せば直る（通信・30 秒・混雑）＝同じ幕に題と理由と「もう一度」。同じ操作番号で送るので、窓口は2回書かない（GAS の idempotentWrite_）／札の期限＝窓を閉じてログインの画面／人が直す＝幕を消してお知らせ
+   */
+  const WRITE_AFTER = 'もう一度押しても、2重にはなりません。閉じたあとは、「更新」を押すと、いまの状態が分かります。';
+  const veilUp = () => { const n = $('#progress'); return Boolean(n && !n.hidden); };
+  async function runOnOverlay(o, again) {
+    const b = o.button; if (veilUp() || (b && b.disabled)) return; // 待つ間は、次の操作を受けない（マウスは幕が受ける・キーの連打はここで止める）
+    const rid = o.rid || requestId(); let res;
+    const free = () => { if (!b) return; b.disabled = false; if (b.isConnected && document.activeElement === document.body) b.focus({ preventScroll: true }); };
+    if (b) b.disabled = true;
+    try {
+      if (o.settle) {
+        const unsaved = await settleOnVeil(o.text);
+        if (unsaved && o.settle !== true) { hideProgress(); free(); if (state.session) toast(`保存できていない欄（⚠）があります。直して保存されてから、${o.settle}。`, true); return; } // 札の期限なら、ログインの画面が知らせている
+      } else showProgress(o.text);
+      const t0 = performance.now(); res = await o.run(rid); if (o.perf) perfNote(o.perf, t0);
+    } catch (error) {
+      if (retryable(error)) {
+        const unsure = o.unsure && error.code !== 'BUSY'; // 混雑は、窓口が書く前に断っている
+        showRetry({ title: unsure ? o.unsure : o.failed, text: error.message + (unsure ? ' ' + WRITE_AFTER : ''), retry: () => { if (b) b.disabled = false; runOnOverlay({ ...o, rid }, true); }, closeLabel: o.closeLabel, close: free });
+        return;
+      }
+      hideProgress(); free();
+      if (error.code === 'SESSION') $('#modal-root').replaceChildren(); // ログインの画面を、窓で隠さない
+      if (error.shown) return; // 読み直し（refreshWorkspace）が、もう知らせている
+      if (error.code === 'SESSION') showLoginPanel(error.message + (o.lost && !again ? '　' + o.lost : ''), 'info'); else toast(error.message, true);
+      return;
+    }
+    hideProgress(); free(); if (o.done) o.done(res);
   }
   /** いま開いている月を、幕で読み直す（空のカードの「読み込み直す」・読めなかったときの「読み込む」） */
   function reloadMonth(label) { return loadOnOverlay({ text: label || '注文を読み込んでいます…', title: '注文を読み込めませんでした', run: () => refreshWorkspace(state.data?.month?.month || undefined, { overlay: true }) }); }
@@ -409,13 +432,14 @@
         if (!(opts.overlay && retryable(error))) showNotice(error.message, 'error', '', () => { loadOnOverlay({ text: '読み込み中…', title: '注文を読み込めませんでした', run: () => refreshWorkspace(month, { ...opts, overlay: true }) }); }, retryable(error));
         if (state.data) renderWorkspace(); // 読めなかったときは、いま持っている月の表に戻す（仮の行のままにしない）
         else { const host = $('#order-content'); if (host) fillEmpty(host, 'notLoaded'); } }
+      error.shown = !(opts.overlay && retryable(error)); // もう知らせた（呼んだ側が重ねて知らせない）
       throw error;
     }
   }
   /** BY の商品の操作の返事に入っている新しい表で描く（0.2.6 直し3: もう1往復しない）。入っていなければ（前の版の GAS）読み直す */
   async function useWorkspace(res, month) {
     if (res && res.workspace && res.workspace.month) { const t0 = performance.now(); applyWorkspace(res.workspace); perfNote('render:reply-workspace', t0); return; }
-    await refreshWorkspace(month);
+    await refreshWorkspace(month, { overlay: true });
   }
   /** 受け取った中身（getWorkspace・ログインの返事）を画面にする */
   function applyWorkspace(payload, opts = {}) {
@@ -538,7 +562,7 @@
     const help = document.createElement('a'); help.className = 'help-icon'; help.href = 'guide.html#deadline'; help.title = '締切と確定の説明'; help.setAttribute('aria-label', '締切と確定の説明を開く'); help.textContent = '?'; dl.append(help);
     const at = part('残数', remain.at ? `${remain.at} 時点` : '—', 'is-remain'); at.id = 'remain-at';
     const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'refresh-button'; btn.className = 'button button-secondary refresh-button';
-    if (remain.refreshing) { btn.disabled = true; btn.classList.add('is-busy'); btn.append(spinner(), document.createTextNode('更新中…')); } else btn.textContent = '更新'; btn.title = '在庫数・残数・BY の確定と、注文の数を読み直します（保存中の欄は、終わってから）';
+    btn.textContent = '更新'; btn.title = '在庫数・残数・BY の確定と、注文の数を読み直します（保存中の欄は、終わってから）';
     btn.addEventListener('click', refreshAll); host.append(btn);
   }
 
@@ -556,7 +580,7 @@
     const host = $('#role-actions'); host.replaceChildren();
     if (role === 'BY') {
       host.append(makeButton('商品マスター', () => openProductManager(), 'button button-secondary'));
-      host.append(makeButton('操作履歴', () => openAuditLog(), 'button button-secondary'));
+      const log = makeButton('操作履歴', () => openAuditLog(log), 'button button-secondary'); host.append(log);
     }
     if (role === 'BY' || role === 'WAREHOUSE' || role === 'STORE') { const ind = document.createElement('span'); ind.id = 'save-indicator'; ind.setAttribute('role', 'status'); ind.setAttribute('aria-live', 'polite'); host.append(ind); } // 保存のボタンは作らない（自動保存）。倉庫は注文と在庫数
     renderIndicator();
@@ -1201,24 +1225,21 @@
     setRemainAt(r.computedLabel ? r.computedLabel.split(' ')[1] : nowLabel());
     if (changed) { renderLeadWarning(data); if (typing()) remain.redraw = true; else renderOrders(); } // 打っている間は表を作り直さない（上の知らせは入力の欄を持たないので、すぐ直す）
   }
-  /** 「更新」: 注文の数まで全部を読み直す。保存中の欄は終わってから。連打しても1回 */
-  async function refreshAll() {
-    if (remain.refreshing) return;
-    remain.refreshing = true; const done = busyButton($('#refresh-button'), '更新中…'); const t0 = performance.now();
-    try {
-      await settleSaves(); // ⚠（保存できない欄）は、入れた数のまま残る
-      await refreshWorkspace(state.data?.month?.month);
-      setRemainAt(nowLabel()); perfNote('refresh', t0);
-    } catch (error) { if (error.code !== 'SESSION') toast(error.message, true, refreshAll, { bee: retryable(error) }); } // 0.2.12: やり直せば直る失敗だけ困り顔のハチ（読み直すだけ＝何回押しても同じ）
-    finally { remain.refreshing = false; done(); const b = $('#refresh-button'); if (b) { b.disabled = false; b.classList.remove('is-busy'); b.removeAttribute('aria-busy'); b.textContent = '更新'; delete b.dataset.idleLabel; } } // 読み直しで作り直したボタンも戻す
+  /** 「更新」: 注文の数まで全部を読み直す。保存中の欄は終わってから。⚠（保存できない欄）は、入れた数のまま残る */
+  function refreshAll() {
+    runOnOverlay({ button: $('#refresh-button'), text: '新しい数を読み込んでいます…', settle: true, failed: '新しい数を読み込めませんでした', closeLabel: '閉じる（いまの表のまま）', perf: 'refresh',
+      run: async () => { remain.refreshing = true; try { await refreshWorkspace(state.data?.month?.month, { overlay: true }); } finally { remain.refreshing = false; } },
+      done: () => { const at = nowLabel(); setRemainAt(at); toast(`いまの数に更新しました（${at} 時点）。`); } });
   }
+  const savesBusy = () => Boolean(auto.inflight) || [...state.pending.values(), ...state.capPending.values()].some((c) => c.status !== 'error');
   /** 保存の列が終わるのを待つ（Excel・印刷・月の切り替えの前）。返す値: 保存できていない欄の数 */
   async function settleSaves() {
     flushNow();
-    const busy = () => [...state.pending.values(), ...state.capPending.values()].some((c) => c.status !== 'error');
-    for (let i = 0; i < 20 && (auto.inflight || busy()); i++) { await auto.queue; if ([...state.pending.values(), ...state.capPending.values()].some((c) => c.status === 'dirty')) flushNow(); }
+    for (let i = 0; i < 20 && savesBusy(); i++) { await auto.queue; if ([...state.pending.values(), ...state.capPending.values()].some((c) => c.status === 'dirty')) flushNow(); }
     return pendingCount();
   }
+  /** 上を、幕を出して待つ（0.2.16）。終わったら、幕の字を次にすること（next）へ替える */
+  async function settleOnVeil(next) { showProgress(savesBusy() ? '入れた数を保存しています…' : next); const n = await settleSaves(); showProgress(next); return n; }
 
   // ---- 在庫数の自動保存（注文と同じ型＝原則5: 0.7秒・離れたらすぐ・保存の列で1つずつ・欄に 保存中／✓／⚠）
   //   後に直した方が残る（last-write-wins）。保存の後、だれも打っていないときに読み直す（相手の直しが見える）
@@ -1275,23 +1296,20 @@
 
   // ------------------------------------------------------------ Excel でダウンロード（倉庫と BY・押せる人は GAS も確かめる）
   //   中身は GAS が返す保存済みの値だけ。GAS が「だれが・いつ・どの月」を記録できたときだけ作る（記録に失敗したら作らない）。
-  async function exportExcel() {
-    if (await settleSaves()) { toast('保存できていない欄（⚠）があります。直して保存されてから、ダウンロードしてください。', true); return; }
+  function exportExcel() {
     if (!OB) { toast('Excel を作る部品を読み込めませんでした。画面を読み込み直してください。', true); return; }
-    const button = $('#excel-button'); if (button.disabled) return;
-    const done = busyButton(button, '注文を集めています…'); const t0 = performance.now();
-    try {
-      const data = await api('exportOrders', { month: state.data?.month?.month || '', requestId: requestId() });
-      done.stage('ファイルを作っています…'); await new Promise((r) => window.setTimeout(r, 30)); // 文字を先に出す
-      const p = data.principal || {};
-      const book = OB.build(data, { exportedAt: new Date(data.exportedAt), who: `${p.label || p.email || ''}（${p.roleLabel || p.role || ''}）` });
-      const url = URL.createObjectURL(new Blob([book.bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      const a = document.createElement('a'); a.href = url; a.download = book.fileName; document.body.append(a); a.click(); a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-      toast(`「${book.fileName}」をダウンロードしました（週ごと ${book.sheetNames.length - 1} 枚＋月間合計）。`); perfNote('excel', t0);
-    } catch (error) {
-      if (error.code === 'SESSION') showLoginPanel(error.message, 'info'); else toast(error.message, true, retryable(error) ? exportExcel : null, { bee: retryable(error) }); // 0.2.12: 混雑（BUSY）も「もう一度」・困り顔のハチ
-    } finally { done(); }
+    runOnOverlay({ button: $('#excel-button'), text: '注文を集めています…', settle: 'ダウンロードしてください', failed: 'Excel を作れませんでした', perf: 'excel',
+      run: async (rid) => {
+        const data = await api('exportOrders', { month: state.data?.month?.month || '', requestId: rid });
+        showProgress('ファイルを作っています…'); await new Promise((r) => window.setTimeout(r, 30)); // 文字を先に出す
+        const p = data.principal || {};
+        const book = OB.build(data, { exportedAt: new Date(data.exportedAt), who: `${p.label || p.email || ''}（${p.roleLabel || p.role || ''}）` });
+        const url = URL.createObjectURL(new Blob([book.bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        const a = document.createElement('a'); a.href = url; a.download = book.fileName; document.body.append(a); a.click(); a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return book;
+      },
+      done: (book) => toast(`「${book.fileName}」をダウンロードしました（週ごと ${book.sheetNames.length - 1} 枚＋月間合計）。`) });
   }
 
   // ------------------------------------------------------------ BY の画面
@@ -1300,28 +1318,32 @@
    *   先に保存の列を空にしてから送る（振り分けた数を保存してから確定）。同じ操作番号で1回だけ（押し直し・再送で二重にならない）。
    *   取り消しは確かめの画面を出す（倉庫の画面の「BY 確定」が消えるため）
    */
-  async function setAggConfirm(button, key, confirm) {
-    if (!button || button.disabled || !state.data) return;
-    const [date, productId] = String(key).split('|'); const product = productOf(productId) || {};
+  function setAggConfirm(button, key, confirm) {
+    if (!button || button.disabled || veilUp() || !state.data) return;
+    const month = state.data.month.month; const [date, productId] = String(key).split('|'); const product = productOf(productId) || {};
     if (!confirm && !window.confirm(`${md(date)} 着「${product.name || ''}」の確定を取り消します。倉庫の画面は「BY の確定待ち」に戻ります。よろしいですか？`)) return;
-    const done = busyButton(button, confirm ? '確定しています…' : '取り消しています…'); const t0 = performance.now();
-    try {
-      if (await settleSaves()) { done(); toast('保存できていない欄（⚠）があります。直して保存されてから、確定してください。', true); return; }
-      const res = await api('confirmAggregate', { month: state.data.month.month, date, productId, confirm, requestId: requestId() });
-      const row = findRow(date, productId); if (row) row.agg = res.confirmed ? { confirmed: true, at: res.at || '', who: '畜産BY' } : { confirmed: false };
-      perfNote(confirm ? 'aggConfirm' : 'aggUndo', t0); done();
-      renderLeadWarning(state.data); renderOrders(); toast(res?.message || (confirm ? '確定しました。' : '確定を取り消しました。'));
-    } catch (error) {
-      done(); if (error.code === 'SESSION') showLoginPanel(error.message, 'info'); else toast(error.message, true);
-    }
+    runOnOverlay({ button, text: confirm ? '確定しています…' : '確定を取り消しています…', settle: confirm ? '確定してください' : '取り消してください', failed: confirm ? '確定できませんでした' : '取り消せませんでした', unsure: confirm ? '確定できたか分かりません' : '取り消せたか分かりません', perf: confirm ? 'aggConfirm' : 'aggUndo',
+      run: async (rid) => {
+        const res = await api('confirmAggregate', { month, date, productId, confirm, requestId: rid });
+        const row = findRow(date, productId); if (row) row.agg = res.confirmed ? { confirmed: true, at: res.at || '', who: '畜産BY' } : { confirmed: false };
+        renderLeadWarning(state.data); renderOrders(); return res;
+      },
+      done: (res) => toast(res?.message || (confirm ? '確定しました。' : '確定を取り消しました。')) });
   }
 
   /** 「前の月の商品をこの月にも入れる」（BY・1回押すだけ）。すでに入っている商品はそのまま・在庫数は写さない（GAS が決める） */
-  async function copyPreviousMonth(button) {
-    const month = state.data?.month?.month; if (!month || (button && button.disabled)) return false;
-    const done = busyButton(button, '入れています…');
-    try { const res = await api('copyMonthProducts', { month, requestId: requestId() }); await useWorkspace(res, month); toast(res?.message || '入れました。'); return true; }
-    catch (error) { done(); if (error.code === 'SESSION') showLoginPanel(error.message, 'info'); else toast(error.message, true); return false; }
+  function copyPreviousMonth(button, after) {
+    const month = state.data?.month?.month; if (!month) return;
+    runOnOverlay({ button, text: '前の月の商品を入れています…', failed: '前の月の商品を入れられませんでした', unsure: '入れられたか分かりません',
+      run: async (rid) => { const res = await api('copyMonthProducts', { month, requestId: rid }); await useWorkspace(res, month); return res; },
+      done: (res) => { if (after) after(); toast(res?.message || '入れました。'); } });
+  }
+  /** 「この月に追加」「この月から外す」（BY・商品マスターの窓） */
+  function setMonthProduct(button, product, included) {
+    const month = state.data?.month?.month;
+    runOnOverlay({ button, text: included ? 'この月に入れています…' : 'この月から外しています…', failed: included ? 'この月に入れられませんでした' : 'この月から外せませんでした', unsure: included ? '入れられたか分かりません' : '外せたか分かりません',
+      run: async (rid) => { const res = await api('setMonthProduct', { month, productId: product.id, included, requestId: rid }); await useWorkspace(res, month); return res; },
+      done: (res) => { openProductManager(); toast(res?.message || '直しました。'); } });
   }
 
   function openProductManager() {
@@ -1355,17 +1377,13 @@
         if (gap.length) { const mark = document.createElement('span'); mark.className = 'fill-mark'; mark.textContent = '空: ' + PS.missingLabel(gap); edit.append(mark); }
         edit.addEventListener('click', () => openProductEditor(product));
         const isIn = included.has(String(product.id));
-        const toggle = makeButton(isIn ? 'この月から外す' : 'この月に追加', async () => {
-          if (toggle.disabled) return; const done = busyButton(toggle, isIn ? '外しています…' : '入れています…');
-          try { const res = await api('setMonthProduct', { month: state.data.month?.month, productId: product.id, included: !isIn, requestId: requestId() }); await useWorkspace(res, state.data.month?.month); openProductManager(); toast(res?.message || '直しました。'); }
-          catch (error) { done(); toast(error.message, true); }
-        }, `button ${isIn ? 'button-secondary' : 'button-primary'} product-month-toggle`);
+        const toggle = makeButton(isIn ? 'この月から外す' : 'この月に追加', () => setMonthProduct(toggle, product, !isIn), `button ${isIn ? 'button-secondary' : 'button-primary'} product-month-toggle`);
         row.append(edit, toggle); list.append(row);
       });
       if (!products.length) { const empty = document.createElement('p'); empty.className = all.length ? 'guide-footnote' : 'product-manager-empty'; empty.textContent = PS ? PS.managerEmptyText(all.length, Boolean(terms)) : (all.length ? '当たる商品はありません。' : 'まだ商品がありません。'); list.append(empty); }
     };
     root.querySelector('.product-add').addEventListener('click', () => openProductEditor());
-    root.querySelector('.product-copy-month')?.addEventListener('click', async (event) => { if (await copyPreviousMonth(event.currentTarget)) openProductManager(); });
+    root.querySelector('.product-copy-month')?.addEventListener('click', (event) => copyPreviousMonth(event.currentTarget, openProductManager));
     let timer = 0; search.addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(draw, 150); }); draw();
   }
 
@@ -1462,45 +1480,32 @@
     bindSheetUpload(root);
     const addBox = root.querySelector('.sheet-add-month input');
     addBox?.addEventListener('change', () => { rid = requestId(); });
-    const save = root.querySelector('.sheet-save'); const label = save.textContent;
-    save.addEventListener('click', async () => {
-      if (!result.canSave || save.disabled) return;
+    const save = root.querySelector('.sheet-save');
+    save.addEventListener('click', () => {
+      if (!result.canSave) return;
       const body = { month, addToMonth: Boolean(addBox && addBox.checked), rows: PS.payload(result), requestId: rid };
       if (JSON.stringify(body).length > 190000) { toast('用紙が大きすぎて、1回で送れません。行を2つの用紙に分けて、1つずつ登録してください。', true); return; }
-      save.disabled = true; save.textContent = '登録しています…';
-      try {
-        const res = await api('saveProductsBatch', body);
-        sheetFiles = [];
-        await useWorkspace(res, month || undefined);
-        openProductManager();
-        toast(res?.message || '登録しました。');
-      } catch (error) {
-        if (error.code === 'SESSION') { sheetFiles = []; root.replaceChildren(); showLoginPanel(error.message, 'info'); return; }
-        toast(error.message, true); save.disabled = false; save.textContent = label; // 押し直しても、同じ操作番号なので登録は1回
-      }
+      runOnOverlay({ button: save, rid, text: '登録用紙の商品を登録しています…', failed: '登録できませんでした', unsure: '登録できたか分かりません', lost: '登録用紙は、まだ登録できていません。ログインしてから、もう一度選んでください。',
+        run: async () => { const res = await api('saveProductsBatch', body); await useWorkspace(res, month || undefined); return res; }, // 押し直しても、同じ操作番号（この表の rid）なので登録は1回
+        done: (res) => { sheetFiles = []; openProductManager(); toast(res?.message || '登録しました。'); } });
     });
   }
 
-  async function openAuditLog() {
+  function openAuditLog(button) { runOnOverlay({ button, text: '操作履歴を読み込んでいます…', failed: '操作履歴を読めませんでした', run: () => api('getAuditLog', { limit: 30 }), done: drawAuditLog }); }
+  function drawAuditLog(result) {
     const root = $('#modal-root');
-    root.innerHTML = '<div class="modal-backdrop"><section class="modal-card audit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><h2 id="modal-title">操作履歴</h2><button type="button" class="modal-close" aria-label="閉じる">×</button></div><div class="audit-list" aria-live="polite"><p class="guide-footnote loading-line"><span class="spinner" aria-hidden="true"></span>履歴を読み込んでいます…</p></div></section></div>';
+    root.innerHTML = '<div class="modal-backdrop"><section class="modal-card audit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><h2 id="modal-title">操作履歴</h2><button type="button" class="modal-close" aria-label="閉じる">×</button></div><div class="audit-list" aria-live="polite"></div></section></div>';
     const close = () => root.replaceChildren();
     root.querySelector('.modal-close').addEventListener('click', close);
     root.querySelector('.modal-backdrop').addEventListener('click', (event) => { if (event.target.classList.contains('modal-backdrop')) close(); });
-    try {
-      const result = await api('getAuditLog', { limit: 30 });
-      const list = root.querySelector('.audit-list'); if (!list) return;
-      const entries = result.entries || [];
-      const actionNames = { startSession: 'ログイン', getWorkspace: '発注一覧を表示', getGuide: '利用ガイドを表示', saveOrderBatch: '注文を保存（自動）', setProductCap: '在庫数を保存', saveProduct: '商品を保存', saveProductsBatch: '登録用紙で商品を登録', exportOrders: 'Excel でダウンロード', setMonthProduct: 'この月の商品を変更', copyMonthProducts: '前の月の商品を写す', confirmAggregate: '集約発注を確定', unconfirmAggregate: '集約発注の確定を取り消し', saveMonthConfig: '月度設定を保存（0.2.4 まで）', confirmMonth: '締切後に確定（0.2.4 まで）', endSession: 'ログアウト', getAuditLog: '操作履歴を表示', unknown: '一覧に無い操作' };
-      const roleNames = { BY: '畜産BY', STORE: '店舗', WAREHOUSE: '倉庫', SYSTEM: '自動処理' };
-      list.innerHTML = entries.length ? entries.map((entry) => {
-        const time = entry.at ? new Date(entry.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) : '';
-        const denied = String(entry.result || '').indexOf('DENY') === 0;
-        return `<article class="audit-item"><div class="audit-line"><strong>${esc(actionNames[entry.action] || entry.action || '操作')}</strong><time>${esc(time)}</time><span class="audit-result ${denied ? 'is-denied' : ''}">${esc(denied ? '断った' : (entry.result === 'ALLOW' ? '完了' : entry.result || '記録'))}</span></div><p>${esc(entry.email || '')}　·　${esc(roleNames[entry.role] || entry.role || '')}　·　${esc(entry.target || '—')}</p><details><summary>変更の前と後・結果</summary><div class="audit-diff"><div><b>変更前</b><code>${esc(entry.beforeJson || '記録なし')}</code></div><div><b>変更後・結果</b><code>${esc(entry.afterJson || '記録なし')}</code></div></div></details></article>`;
-      }).join('') : '<p class="guide-footnote">操作履歴はまだありません。</p>';
-    } catch (error) {
-      const list = root.querySelector('.audit-list'); if (list) { list.replaceChildren(); const p = document.createElement('p'); p.className = 'guide-footnote'; p.textContent = error.message; list.append(p); }
-    }
+    const list = root.querySelector('.audit-list'); const entries = result.entries || [];
+    const actionNames = { startSession: 'ログイン', getWorkspace: '発注一覧を表示', getGuide: '利用ガイドを表示', saveOrderBatch: '注文を保存（自動）', setProductCap: '在庫数を保存', saveProduct: '商品を保存', saveProductsBatch: '登録用紙で商品を登録', exportOrders: 'Excel でダウンロード', setMonthProduct: 'この月の商品を変更', copyMonthProducts: '前の月の商品を写す', confirmAggregate: '集約発注を確定', unconfirmAggregate: '集約発注の確定を取り消し', saveMonthConfig: '月度設定を保存（0.2.4 まで）', confirmMonth: '締切後に確定（0.2.4 まで）', endSession: 'ログアウト', getAuditLog: '操作履歴を表示', unknown: '一覧に無い操作' };
+    const roleNames = { BY: '畜産BY', STORE: '店舗', WAREHOUSE: '倉庫', SYSTEM: '自動処理' };
+    list.innerHTML = entries.length ? entries.map((entry) => {
+      const time = entry.at ? new Date(entry.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) : '';
+      const denied = String(entry.result || '').indexOf('DENY') === 0;
+      return `<article class="audit-item"><div class="audit-line"><strong>${esc(actionNames[entry.action] || entry.action || '操作')}</strong><time>${esc(time)}</time><span class="audit-result ${denied ? 'is-denied' : ''}">${esc(denied ? '断った' : (entry.result === 'ALLOW' ? '完了' : entry.result || '記録'))}</span></div><p>${esc(entry.email || '')}　·　${esc(roleNames[entry.role] || entry.role || '')}　·　${esc(entry.target || '—')}</p><details><summary>変更の前と後・結果</summary><div class="audit-diff"><div><b>変更前</b><code>${esc(entry.beforeJson || '記録なし')}</code></div><div><b>変更後・結果</b><code>${esc(entry.afterJson || '記録なし')}</code></div></div></details></article>`;
+    }).join('') : '<p class="guide-footnote">操作履歴はまだありません。</p>';
   }
 
   // 入れる欄（確かめて送る欄）。税込（総額）・値入率は入れる欄ではない（0.2.8〜 PO 2026-11-02: 本体から自動・入れられない・送らない・GAS も計算し直す）
@@ -1530,13 +1535,26 @@
       + `<p class="form-note">着く日の何日前の 12:00 で、店の注文を締め切るか（0〜30）。例 2 なら、11/1 着は 10/30 12:00 まで店が直せます。</p>`
       + `<label><span class="field-label">発注区分${must}</span><select name="orderType"><option value="normal"${OB && OB.isAggregate(existing) ? '' : ' selected'}>通常発注</option><option value="aggregate"${OB && OB.isAggregate(existing) ? ' selected' : ''}>集約発注</option></select></label>${note('orderType')}`
       + `<p class="form-note">集約発注＝BY が集めて振り分ける商品。締切の後、BY が「確定する」を押すまで確定しません（画面では薄い紫の地と「集約」の印）。</p><p class="form-note calc-note">灰色の「自動」の欄（税込・総額と値入率）は、本体から自動で計算します（税込＝本体×1.08 の端数切り捨て・値入率＝（売価−原価）÷売価）。手では入れられません。保存のときも、本体から計算し直します。</p>`;
-    showModal(isNew ? '商品を追加' : '商品を直す', fields, async (form) => {
+    let first = null; // 新しい商品で、いちばん初めに送った { key, product, rid }。返事が届かないまま「保存」を押し直しても、商品を2つ作らない（0.2.16）
+    showModal(isNew ? '商品を追加' : '商品を直す', fields, (form, button, close) => {
       const bad = checkEditor(form, true);
-      if (bad) { bad.focus(); throw new Error('赤い字の欄を直してください（理由は欄の下）。'); }
+      if (bad) { bad.focus(); toast('赤い字の欄を直してください（理由は欄の下）。', true); return; }
       const product = Object.fromEntries(EDITOR_KEYS.map((key) => [key, form.elements[key].value]));
       if (form.elements.productId.value) product.productId = form.elements.productId.value;
       product.aliases = form.elements.aliases.value.split(/[、,，]/).map((s) => s.trim()).filter(Boolean);
-      const res = await api('saveProduct', { product, month: state.data.month?.month, requestId: requestId() }); await useWorkspace(res, state.data.month?.month); toast(res?.message || '商品を保存しました。');
+      const month = state.data.month?.month; const key = JSON.stringify(product); const post = (p, rid) => api('saveProduct', { product: p, month, requestId: rid });
+      if (isNew && !first) first = { key, product, rid: requestId() };
+      const byPerson = (error) => !retryable(error) && error.code !== 'SESSION'; // 窓口が断った＝書いていない
+      runOnOverlay({ button, rid: isNew && first.key === key ? first.rid : undefined, text: '商品を保存しています…', failed: '商品を保存できませんでした', unsure: '保存できたか分かりません', lost: 'この商品は、まだ保存できていません。ログインしてから、もう一度入れてください。',
+        run: async (rid) => {
+          let send = product, res;
+          if (isNew && first.key !== key) { // 前の返事が届かないまま、中身を直した: 前の分の番号を受け取って（同じ操作番号＝2回は書かない）、その商品を直す
+            try { send = { ...product, productId: (await post(first.product, first.rid)).productId }; } catch (error) { if (!byPerson(error)) throw error; first = { key, product, rid }; }
+          }
+          try { res = await post(send, rid); } catch (error) { if (isNew && first.key === key && byPerson(error)) first = null; throw error; }
+          await useWorkspace(res, month); return res;
+        },
+        done: (res) => { close(); toast(res?.message || '商品を保存しました。'); } });
     });
     const form = $('#modal-root form');
     form.noValidate = true; // 理由は欄の下に出す（ブラウザの吹き出しに任せない）
@@ -1634,11 +1652,7 @@
     const close = () => root.replaceChildren();
     root.querySelector('.modal-close').addEventListener('click', close); root.querySelector('.modal-cancel').addEventListener('click', close);
     root.querySelector('.modal-backdrop').addEventListener('click', (e) => { if (e.target.classList.contains('modal-backdrop')) close(); });
-    root.querySelector('form').addEventListener('submit', async (event) => {
-      event.preventDefault(); const form = event.currentTarget; const button = form.querySelector('[type="submit"]'); if (button.disabled) return;
-      const done = busyButton(button, '保存中…');
-      try { await onSave(form); close(); } catch (error) { done(); toast(error.message, true); }
-    });
+    root.querySelector('form').addEventListener('submit', (event) => { event.preventDefault(); onSave(event.currentTarget, event.currentTarget.querySelector('[type="submit"]'), close); });
   }
 
   // ------------------------------------------------------------ 探す（共通の部品 SearchNorm。書き方のゆれを吸収する）
@@ -1673,12 +1687,14 @@
   $('#login-button').addEventListener('click', beginLogin);
   $('#signout-button').addEventListener('click', signOut);
   $('#month-select').addEventListener('change', async () => {
-    const next = $('#month-select').value;
-    if ((await settleSaves()) && !window.confirm('保存できていない欄（⚠）があります。月を切り替えると消えます。切り替えますか？')) { $('#month-select').value = state.data?.month?.month || ''; return; }
+    const sel = $('#month-select'), next = sel.value, label = sel.selectedOptions[0]?.textContent || '', now = state.data?.month?.label || '', words = `${label}を読み込んでいます…`;
+    const back = () => { sel.value = state.data?.month?.month || ''; };
+    if (veilUp()) { back(); return; } // 読み込みの間にキーで替えても、2つ重ねて読まない
+    if (await settleOnVeil(words)) { hideProgress(); if (!state.session || !window.confirm('保存できていない欄（⚠）があります。月を切り替えると消えます。切り替えますか？')) { back(); return; } } // 札の期限なら、ログインの画面が知らせている
     clearPendingMarks(); state.weekKey = '';
-    const t0 = performance.now(); const label = $('#month-select').selectedOptions[0]?.textContent || ''; const now = state.data?.month?.label || '';
+    const t0 = performance.now();
     // 0.2.12: 幕のハチ（0.3 秒を超えたら）・やり直せば直る失敗は同じ幕に「もう一度」（閉じると、いまの月の表のまま）
-    loadOnOverlay({ text: `${label}を読み込んでいます…`, skeleton: `${label}を読み込んでいます…`, title: `${label}を開けませんでした`, closeLabel: now ? `閉じる（${now}のまま）` : '閉じる', run: () => refreshWorkspace(next, { overlay: true }), perf: ['month', t0] });
+    loadOnOverlay({ text: words, skeleton: words, title: `${label}を開けませんでした`, closeLabel: now ? `閉じる（${now}のまま）` : '閉じる', run: () => refreshWorkspace(next, { overlay: true }), perf: ['month', t0] });
   });
   // 表の入力と週のタブ（表の入れ物で受ける。表を描き直しても付け直さない）
   (() => {
@@ -1723,7 +1739,7 @@
     const go = () => { if (ran) return; ran = true; renderWeekOnly(); perfNote('week', t0); const again = document.querySelector(`.week-tab[data-week="${CSS.escape(key)}"]`); if (again) again.focus(); };
     window.requestAnimationFrame(() => window.setTimeout(go, 0)); window.setTimeout(go, 60); // 見えていない画面では描画の合図が来ないので、時間でも描く
   }
-  $('#print-button').addEventListener('click', async () => { if (await settleSaves()) { toast('保存できていない欄（⚠）があります。直して保存されてから、印刷してください。', true); return; } window.print(); });
+  $('#print-button').addEventListener('click', () => runOnOverlay({ button: $('#print-button'), text: '印刷の準備をしています…', settle: '印刷してください', run: async () => {}, done: () => window.print() })); // 入れた数の保存を待ってから（幕を消してから印刷の窓）
   $('#excel-button').addEventListener('click', () => exportExcel());
   window.addEventListener('beforeprint', () => { fillPrintHead(); fillPrintAll(); }); // 画面は1週ずつ（タブ）・印刷は全部の週
   window.addEventListener('afterprint', clearPrintAll);
@@ -1904,7 +1920,7 @@
     return on;
   }
   // ハチの見本（bee-demo.js）が呼ぶ本物の関数（幕・カード・空・お知らせ。データ・札・窓口には触らない）
-  window.CHIKUSAN_BEE = Object.freeze({ showProgress, hideProgress, showRetry, fillEmpty, toast, NET_MSG, closeAcctMenu });
+  window.CHIKUSAN_BEE = Object.freeze({ showProgress, hideProgress, showRetry, fillEmpty, toast, NET_MSG, WRITE_AFTER, closeAcctMenu });
 
   async function start() {
     noteServerVersion('');
@@ -1928,7 +1944,9 @@
       openDemo();
       return;
     }
-    const ready = await ensureBootstrap();
+    const veil = !($('#inapp-warning') && !$('#inapp-warning').hidden); // LINE などの中で開いたときは「ブラウザで開く」を使う＝幕で隠さない
+    if (veil) showProgress('ログインの準備をしています…');
+    const ready = await ensureBootstrap(); if (veil) hideProgress();
     openDemo();
     if (!ready) return;
     preloadGisIfPopup(false);
