@@ -341,14 +341,10 @@ td.cap-short{color:#9c3932;font-weight:700;white-space:nowrap}
 .form-grid>div{display:flex;flex-direction:column}
 /* 登録用紙の確かめの表: 空の項目あり（黄色の注意・エラーではない） */
 .sheet-missing{margin:6px 0 0;padding:4px 8px;border-left:3px solid #d9a441;background:#fffaf0;color:#7a5410;font-size:11px;line-height:1.5}
-/* 待ちの印（フリーズに見せない）: 押した所に回る印と文字・押せない間は薄く */
+/* 表の仮の行・利用ガイドの待ちの印（0.2.16 から、押した操作の待ちは全部、下の幕のハチ） */
 .spinner{display:inline-block;flex:0 0 auto;width:12px;height:12px;margin-right:6px;border:2px solid #cfe3d5;border-top-color:var(--green);border-radius:50%;vertical-align:-2px;animation:spin .9s linear infinite}
-.button-primary .spinner{border-color:#ffffff66;border-top-color:#fff}
-.button.is-busy{cursor:progress;opacity:.75}
-.loading-line{display:flex;align-items:center}
 #guide-status.is-loading{display:flex;align-items:center}
 .notice .notice-retry{margin-left:auto;align-self:center}
-.toast .toast-retry{margin-left:10px;min-height:28px;padding:3px 10px}
 .skeleton-note{display:flex;align-items:center;margin:0 0 8px;color:#4f5f55;font-size:12px}
 .skeleton-card{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .skeleton-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #f0f2f0}
@@ -557,12 +553,10 @@ tr.is-aggregate>td.col-sum,tr.is-aggregate>td.col-cap,tr.is-aggregate>td.col-res
 .empty-state.is-bee .mb-ttl{font-size:14px}
 .empty-state.is-bee .mb-sub{max-width:46em;font-size:13px;line-height:1.7}
 .empty-state .empty-action{margin-top:10px}
-/* やり直せば直る失敗のお知らせ（右下・上のお知らせ）: 小さな困り顔のハチを字の前に（動かさない） */
-.toast.has-bee{display:flex;align-items:center;gap:10px}
-.toast.has-bee .toast-retry{flex:none}
+/* やり直せば直る失敗のお知らせ（上のお知らせ）: 小さな困り顔のハチを字の前に（動かさない） */
 .notice.has-bee .notice-icon{display:none}
-.notice-bee,.toast-bee{flex:none}
-@media print{.nav-fixed,.acct-wrap,.ver-note,.bee-demo-bar,.bee-demo-list,.bee-demo-cap,.bee-demo-stage,.bee-demo-shield,.notice-bee,.toast-bee{display:none!important}.genai-credit{display:inline}}
+.notice-bee{flex:none}
+@media print{.nav-fixed,.acct-wrap,.ver-note,.bee-demo-bar,.bee-demo-list,.bee-demo-cap,.bee-demo-stage,.bee-demo-shield,.notice-bee{display:none!important}.genai-credit{display:inline}}
 /* 狭い幅（スマホ）: 上の帯を2行に（1行め＝名前・利用ガイド・アカウント／2行め＝戻る・TOP・接続の印・ログアウト）。帯の高さの言葉を一緒に上げる（本文の高さが帯に合う） */
 @media(max-width:680px){
   :root{--fixed-header:86px}
